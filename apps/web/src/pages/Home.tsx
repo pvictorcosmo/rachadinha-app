@@ -23,9 +23,11 @@ export function Home() {
           <div style={{ fontSize: 13, color: 'var(--mudo)' }}>{greeting()}</div>
           <div style={{ fontWeight: 700, fontSize: 17 }}>{firstName(user?.name ?? '')}</div>
         </div>
-        <Link to="/novo-grupo" className="btn outline small" style={{ height: 44 }}>
-          <Icon name="plus" size={16} /> Grupo
-        </Link>
+        {!user?.isGuest && (
+          <Link to="/novo-grupo" className="btn outline small" style={{ height: 44 }}>
+            <Icon name="plus" size={16} /> Grupo
+          </Link>
+        )}
       </header>
 
       {loading && !data ? (
@@ -52,14 +54,16 @@ export function Home() {
             </Link>
           </section>
 
-          <div className="segmented" role="tablist" aria-label="Ver">
-            <button role="tab" aria-selected={tab === 'groups'} onClick={() => setTab('groups')}>
-              Grupos
-            </button>
-            <button role="tab" aria-selected={tab === 'friends'} onClick={() => setTab('friends')}>
-              Amigos
-            </button>
-          </div>
+          {!user?.isGuest && (
+            <div className="segmented" role="tablist" aria-label="Ver">
+              <button role="tab" aria-selected={tab === 'groups'} onClick={() => setTab('groups')}>
+                Grupos
+              </button>
+              <button role="tab" aria-selected={tab === 'friends'} onClick={() => setTab('friends')}>
+                Amigos
+              </button>
+            </div>
+          )}
 
           {tab === 'groups' ? (
             data.groups.length ? (
@@ -82,12 +86,18 @@ export function Home() {
               </div>
             ) : (
               <div className="card empty">
-                Você ainda não tem grupos.
-                <br />
-                Crie um para a casa, a viagem ou o bar de sexta.
-                <Link to="/novo-grupo" className="btn" style={{ marginTop: 16 }}>
-                  Criar grupo
-                </Link>
+                {user?.isGuest ? (
+                  <>Este acesso está limitado ao grupo do convite.</>
+                ) : (
+                  <>
+                    Você ainda não tem grupos.
+                    <br />
+                    Crie um para a casa, a viagem ou o bar de sexta.
+                    <Link to="/novo-grupo" className="btn" style={{ marginTop: 16 }}>
+                      Criar grupo
+                    </Link>
+                  </>
+                )}
               </div>
             )
           ) : data.friends.length ? (

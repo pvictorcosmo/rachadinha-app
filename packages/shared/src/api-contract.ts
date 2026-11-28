@@ -20,6 +20,7 @@ export interface UserView {
   pixKey: string | null;
   pixKeyType: PixKeyType | null;
   hasPassword: boolean;
+  isGuest: boolean;
 }
 
 export interface MeResponse {
@@ -191,7 +192,7 @@ export interface InviteView {
   groupName: string;
   invitedBy: string;
   expenseCount: number;
-  members: { id: number; name: string; hasAccount: boolean }[];
+  members: { id: number; name: string; hasAccount: boolean; claimed: boolean }[];
   alreadyMember: boolean;
 }
 

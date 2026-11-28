@@ -2,10 +2,10 @@ import { Hono } from 'hono';
 import type { CreateExpenseRequest } from '@rachadinha/shared';
 import { listActivity } from '../../application/use-cases/activity.use-cases';
 import { addComment, createExpense, deleteExpense, expenseDetail, pixToMember, recordSettlement } from '../../application/use-cases/expenses.use-cases';
-import { addPlaceholderMember, createGroup, groupDetail, home, joinGroup, updateGroup, viewInvite } from '../../application/use-cases/groups.use-cases';
+import { addPlaceholderMember, createGroup, groupDetail, home, joinGroup, joinGroupAsGuest, updateGroup, viewInvite } from '../../application/use-cases/groups.use-cases';
 import { invalid } from '../../domain/domain-error';
 import type { ApiEnv } from '../http-context';
-import { currentUser, requireSession } from '../middleware/session';
+import { currentUser, requireSession, setSessionCookie } from '../middleware/session';
 import { intParam, readBody, schemas } from '../request-parsing';
 
 export const groupRoutes = new Hono<ApiEnv>();
@@ -17,14 +17,17 @@ groupRoutes.use('/home', requireSession);
 groupRoutes.use('/activity', requireSession);
 groupRoutes.use('/groups', requireSession);
 groupRoutes.use('/groups/*', requireSession);
-groupRoutes.use('/invites/:token/join', requireSession);
 
 groupRoutes.get('/home', async (c) => c.json(await home(c.get('deps'), c.get('user'))));
 groupRoutes.get('/activity', async (c) => c.json(await listActivity(c.get('deps'), c.get('user'))));
 
 groupRoutes.post('/invites/:token/join', async (c) => {
   const body = await readBody(c, schemas.joinGroup);
-  return c.json(await joinGroup(c.get('deps'), c.get('user'), c.req.param('token'), body));
+  const user = await currentUser(c);
+  if (user) return c.json(await joinGroup(c.get('deps'), user, c.req.param('token'), body));
+  const result = await joinGroupAsGuest(c.get('deps'), c.req.param('token'), body);
+  setSessionCookie(c, result.sessionToken);
+  return c.json({ groupId: result.groupId });
 });
 
 groupRoutes.post('/groups', async (c) => {

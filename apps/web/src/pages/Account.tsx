@@ -27,6 +27,8 @@ export function Account() {
   const [phone, setPhone] = useState(user?.phone ? formatPhone(user.phone) : '');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [email, setEmail] = useState('');
+  const [accountPassword, setAccountPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const botOn = !!options.data?.whatsappBot;
 
@@ -57,6 +59,21 @@ export function Account() {
     }
   }
 
+  async function createAccount(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    try {
+      const { user: updated } = await api.signup(name, email, accountPassword);
+      setUser(updated);
+      setAccountPassword('');
+      toast('Conta criada. Agora você pode participar de outros grupos.');
+    } catch (e) {
+      toast((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function logout() {
     await api.logout().catch(() => {});
     setUser(null);
@@ -73,11 +90,28 @@ export function Account() {
             {user.name}
           </h1>
           <p className="page-sub" style={{ margin: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {user.email}
+            {user.isGuest ? 'Acesso de convidado · só neste grupo' : user.email}
           </p>
         </div>
       </div>
       <div className="content" style={{ paddingTop: 16 }}>
+        {user.isGuest && (
+          <form className="card" onSubmit={createAccount} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <b style={{ fontSize: 17 }}>Quer usar outros grupos?</b>
+            <span style={{ color: 'var(--mudo)', fontSize: 14 }}>Crie uma conta para guardar seu acesso e participar de mais grupos. Seu lugar neste grupo será mantido.</span>
+            <label className="field">
+              E-mail
+              <input className="input" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
+            </label>
+            <label className="field">
+              Senha
+              <input className="input" type="password" autoComplete="new-password" value={accountPassword} onChange={(event) => setAccountPassword(event.target.value)} placeholder="Pelo menos 8 caracteres" required />
+            </label>
+            <button className="btn" disabled={busy || !name.trim() || !email.includes('@') || accountPassword.length < 8}>
+              {busy ? 'Criando…' : 'Criar conta'}
+            </button>
+          </form>
+        )}
         {botOn && (
           <section className="card hero" aria-label="Lançar pelo WhatsApp">
             <b style={{ fontSize: 17 }}>Lance pelo WhatsApp</b>
@@ -128,7 +162,7 @@ export function Account() {
           </button>
         </form>
 
-        <form className="card" onSubmit={savePassword} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        {!user.isGuest && <form className="card" onSubmit={savePassword} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <b style={{ fontSize: 16 }}>{user.hasPassword ? 'Trocar senha' : 'Criar uma senha'}</b>
           {user.hasPassword && (
             <label className="field">
@@ -143,7 +177,7 @@ export function Account() {
           <button className="btn outline" disabled={newPassword.length < 8 || (user.hasPassword && !currentPassword)}>
             Salvar senha
           </button>
-        </form>
+        </form>}
 
         <button type="button" className="btn outline" onClick={() => void logout()}>
           Sair

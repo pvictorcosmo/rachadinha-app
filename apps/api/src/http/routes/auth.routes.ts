@@ -22,9 +22,10 @@ authRoutes.get('/auth/options', (c) => {
 });
 
 authRoutes.post('/auth/signup', async (c) => {
-  const { user, sessionToken } = await signup(c.get('deps'), await readBody(c, schemas.signup));
+  const current = await currentUser(c);
+  const { user, sessionToken } = await signup(c.get('deps'), await readBody(c, schemas.signup), current);
   setSessionCookie(c, sessionToken);
-  return c.json<AuthResponse>({ user: toUserView(user) }, 201);
+  return c.json<AuthResponse>({ user: toUserView(user) }, current ? 200 : 201);
 });
 
 authRoutes.post('/auth/login', async (c) => {

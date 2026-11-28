@@ -9,7 +9,8 @@ export interface UserRepository {
   /** Matches any of the given phone forms (with or without the extra 9). Used by the WhatsApp bot. */
   findByPhones(phones: string[]): Promise<User | null>;
   create(user: Omit<User, 'id'>): Promise<User>;
-  update(id: number, changes: Partial<Pick<User, 'name' | 'pixKey' | 'pixKeyType' | 'phone' | 'passwordHash' | 'googleSub'>>): Promise<User>;
+  update(id: number, changes: Partial<Pick<User, 'name' | 'email' | 'pixKey' | 'pixKeyType' | 'phone' | 'passwordHash' | 'googleSub' | 'guestGroupId'>>): Promise<User>;
+  deleteGuest(id: number): Promise<void>;
 }
 
 export interface LoginAttemptRepository {

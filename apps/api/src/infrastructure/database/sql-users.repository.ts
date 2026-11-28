@@ -10,6 +10,7 @@ type UserRow = {
   phone: string | null;
   pix_key: string | null;
   pix_key_type: User['pixKeyType'];
+  guest_group_id: number | null;
   created_at: string;
 };
 
@@ -22,6 +23,7 @@ const toUser = (r: UserRow): User => ({
   phone: r.phone,
   pixKey: r.pix_key,
   pixKeyType: r.pix_key_type,
+  guestGroupId: r.guest_group_id,
   createdAt: r.created_at,
 });
 
@@ -55,19 +57,26 @@ export class SqlUserRepository implements UserRepository {
 
   async create(user: Omit<User, 'id'>) {
     const row = await this.db
-      .prepare('INSERT INTO users (name, email, password_hash, google_sub, phone, pix_key, pix_key_type, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING *')
-      .bind(user.name, user.email.toLowerCase(), user.passwordHash, user.googleSub, user.phone, user.pixKey, user.pixKeyType, user.createdAt)
+      .prepare('INSERT INTO users (name, email, password_hash, google_sub, phone, pix_key, pix_key_type, guest_group_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *')
+      .bind(user.name, user.email.toLowerCase(), user.passwordHash, user.googleSub, user.phone, user.pixKey, user.pixKeyType, user.guestGroupId, user.createdAt)
       .first<UserRow>();
     return toUser(row!);
   }
 
-  async update(id: number, changes: Partial<Pick<User, 'name' | 'pixKey' | 'pixKeyType' | 'phone' | 'passwordHash' | 'googleSub'>>) {
+  async update(id: number, changes: Partial<Pick<User, 'name' | 'email' | 'pixKey' | 'pixKeyType' | 'phone' | 'passwordHash' | 'googleSub' | 'guestGroupId'>>) {
     const next = { ...(await this.findById(id))!, ...changes };
     await this.db
-      .prepare('UPDATE users SET name = ?, pix_key = ?, pix_key_type = ?, phone = ?, password_hash = ?, google_sub = ? WHERE id = ?')
-      .bind(next.name, next.pixKey, next.pixKeyType, next.phone, next.passwordHash, next.googleSub, id)
+      .prepare('UPDATE users SET name = ?, email = ?, pix_key = ?, pix_key_type = ?, phone = ?, password_hash = ?, google_sub = ?, guest_group_id = ? WHERE id = ?')
+      .bind(next.name, next.email.toLowerCase(), next.pixKey, next.pixKeyType, next.phone, next.passwordHash, next.googleSub, next.guestGroupId, id)
       .run();
     return next;
+  }
+
+  async deleteGuest(id: number) {
+    await this.db
+      .prepare('DELETE FROM users WHERE id = ? AND guest_group_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM members WHERE user_id = ?)')
+      .bind(id, id)
+      .run();
   }
 }
 

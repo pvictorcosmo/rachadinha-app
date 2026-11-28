@@ -139,6 +139,72 @@ describe('"todo o grupo"', () => {
   });
 });
 
+describe('convite sem cadastro', () => {
+  it('entra pelo nome, usa apenas o grupo convidado e pode criar uma conta depois', async () => {
+    const owner = await h.login(VICTOR, 'Victor Cosmo');
+    const invitedGroup = await groupWith(owner, ['Paulo']);
+    const token = invitedGroup.detail.inviteToken;
+    expect((await h.call<InviteView>(`/invites/${token}`)).data.alreadyMember).toBe(false);
+
+    const joined = await h.call(`/invites/${token}/join`, {
+      json: { memberId: invitedGroup.byName.Paulo },
+    });
+    expect(joined.status).toBe(200);
+    expect(joined.cookie).toMatch(/^rch_session=/);
+    const guestCookie = joined.cookie!;
+    expect((await h.call('/me', { cookie: guestCookie })).data.user).toMatchObject({
+      name: 'Paulo',
+      email: '',
+      hasPassword: false,
+      isGuest: true,
+    });
+    const inviteAfterJoin = (await h.call<InviteView>(`/invites/${token}`)).data;
+    expect(inviteAfterJoin.members.find((member) => member.name === 'Paulo')).toMatchObject({ hasAccount: false, claimed: true });
+
+    const guestGroup = await h.call<GroupDetail>(`/groups/${invitedGroup.id}`, { cookie: guestCookie });
+    expect(guestGroup.status).toBe(200);
+    expect(guestGroup.data.members.find((member) => member.isMe)).toMatchObject({ hasAccount: false });
+    const guestMemberId = guestGroup.data.meMemberId;
+    expect(
+      (
+        await h.call(`/groups/${invitedGroup.id}/expenses`, {
+          cookie: guestCookie,
+          json: {
+            description: 'Café',
+            amountCents: 1000,
+            splitMode: 'equal',
+            everyone: true,
+            payers: [{ memberId: guestMemberId, cents: 1000 }],
+            participants: [],
+          },
+        })
+      ).status,
+    ).toBe(201);
+
+    const anotherGroup = await groupWith(owner, []);
+    expect((await h.call('/groups', { cookie: guestCookie, json: { name: 'Outro grupo' } })).data.code).toBe('guestGroupOnly');
+    expect((await h.call(`/invites/${anotherGroup.detail.inviteToken}/join`, { cookie: guestCookie, json: {} })).data.code).toBe('guestGroupOnly');
+    expect((await h.call(`/groups/${anotherGroup.id}`, { cookie: guestCookie })).status).toBe(404);
+    expect((await h.call<HomeResponse>('/home', { cookie: guestCookie })).data.groups).toHaveLength(1);
+
+    const upgraded = await h.call('/auth/signup', {
+      cookie: guestCookie,
+      json: { name: 'Paulo', email: 'paulo@email.com', password: 'senha-segura-1' },
+    });
+    expect(upgraded.status).toBe(200);
+    expect(upgraded.data.user).toMatchObject({ email: 'paulo@email.com', isGuest: false, hasPassword: true });
+    expect((await h.call('/groups', { cookie: guestCookie, json: { name: 'Agora posso criar' } })).status).toBe(201);
+  });
+
+  it('pede um nome quando a pessoa não aparece na lista', async () => {
+    const owner = await h.login(VICTOR, 'Victor Cosmo');
+    const group = await groupWith(owner, []);
+    const joined = await h.call(`/invites/${group.detail.inviteToken}/join`, { json: { name: '  Ana  ' } });
+    expect(joined.status).toBe(200);
+    expect((await h.call('/me', { cookie: joined.cookie })).data.user).toMatchObject({ name: 'Ana', isGuest: true });
+  });
+});
+
 describe('expenses, payments and Pix', () => {
   it('validates the split', async () => {
     const victor = await h.login(VICTOR, 'Victor Cosmo');

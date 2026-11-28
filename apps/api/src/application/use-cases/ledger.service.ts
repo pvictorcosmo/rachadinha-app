@@ -33,6 +33,7 @@ export function sharesOf(expense: Expense, members: Member[]): Share[] {
 
 /** Loads a group the user belongs to. Not a member → same "not found" as a missing group. */
 export async function loadLedger(deps: Dependencies, user: User, groupId: number): Promise<GroupLedger> {
+  if (user.guestGroupId !== null && user.guestGroupId !== groupId) throw notFound(MESSAGES.groupNotFound, 'group');
   const group = await deps.groups.findById(groupId);
   if (!group) throw notFound(MESSAGES.groupNotFound, 'group');
   const members = await deps.groups.members(groupId);

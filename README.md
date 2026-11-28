@@ -3,7 +3,7 @@
 Dividir a conta sem climão. Lance o gasto, o app calcula quem deve quanto e você acerta no Pix.
 Grátis para rodar: Cloudflare Pages + D1, login por e-mail e senha.
 
-- Grupos com convite por link e "Quem é você?" para quem ainda não tem conta
+- Grupos com convite por link: entre como convidado dizendo seu nome, sem cadastro; crie uma conta depois para participar de mais grupos
 - Dividir igual, por valores, por porcentagem ou por cotas, com um ou vários pagadores
 - **Todo o grupo**: quem entrar depois também divide
 - Simplificar dívidas, Pix copia e cola com o valor certo, atividade com tudo que mudou

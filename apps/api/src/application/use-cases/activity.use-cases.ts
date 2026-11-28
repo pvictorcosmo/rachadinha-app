@@ -23,7 +23,7 @@ function describe(entry: ActivityEntry): string {
 
 /** The feed across every group of the user, newest first. */
 export async function listActivity(deps: Dependencies, user: User, limit = 50): Promise<ActivityItem[]> {
-  const memberships = await deps.groups.membershipsOf(user.id);
+  const memberships = (await deps.groups.membershipsOf(user.id)).filter((m) => user.guestGroupId === null || m.groupId === user.guestGroupId);
   if (!memberships.length) return [];
   const myMemberByGroup = new Map(memberships.map((m) => [m.groupId, m.id]));
   const entries = await deps.activity.listForGroups([...myMemberByGroup.keys()], limit);

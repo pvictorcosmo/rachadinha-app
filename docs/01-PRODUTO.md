@@ -7,7 +7,7 @@ Parecido com o Splitwise, pensado para o Brasil e para o celular.
 
 - **Simples de usar.** Uma ação principal por tela. Nova despesa numa frase: "Pago por *você* e dividido *igualmente*".
 - **Celular primeiro.** 360–430 px, toques de no mínimo 44 px, barra de ação fixa embaixo.
-- **Custo zero.** Entra com e-mail e senha (ou Google). Nada de SMS ou WhatsApp pago nesta versão.
+- **Entrada simples e custo zero.** Pelo convite, entre no grupo com seu nome; crie uma conta com e-mail e senha (ou Google) para participar de mais grupos. Nada de SMS ou WhatsApp pago nesta versão.
 - **Sem dinheiro passando pelo app.** O Pix vai direto de um banco para o outro; o Rachadinha só registra.
 
 ## Funcionalidades (MVP)
@@ -15,7 +15,7 @@ Parecido com o Splitwise, pensado para o Brasil e para o celular.
 | Área | O que tem |
 |---|---|
 | Conta | Criar conta e entrar com e-mail e senha; "Entrar com Google" (opcional); trocar senha; nome; chave Pix (celular, CPF, CNPJ, e-mail ou aleatória) |
-| Grupos | Criar com nomes de quem ainda não tem conta; link de convite; "Quem é você?" para assumir o nome; entrar como pessoa nova |
+| Grupos | Criar com nomes de quem ainda não tem conta; link de convite; entrar como convidado escolhendo um nome ou informando outro; criar uma conta depois para participar de mais grupos |
 | Despesas | Valor, descrição, data, categoria; **todo o grupo**; dividir igual, por valores, por % ou por cotas; um ou vários pagadores; comentários; apagar |
 | Saldos | Por grupo e por pessoa (aba Amigos); simplificar dívidas (liga/desliga por grupo) |
 | Acertos | Pagar com Pix copia e cola com o valor preenchido; "Já paguei", "Paguei em dinheiro", "Já recebi"; lembrar pelo WhatsApp |

@@ -3,11 +3,13 @@ import { conflict, invalid, notFound } from '../../domain/domain-error';
 import type { Member, User } from '../../domain/entities';
 import { MESSAGES } from '../../domain/messages';
 import type { Dependencies } from '../ports/dependencies';
+import { createSessionToken } from './auth.use-cases';
 import { effectOn, loadLedger } from './ledger.service';
 
 const cleanName = (name: string) => name.trim().replace(/\s+/g, ' ').slice(0, 60);
 
 export async function createGroup(deps: Dependencies, user: User, request: CreateGroupRequest) {
+  if (user.guestGroupId !== null) throw invalid(MESSAGES.guestGroupOnly, 'guestGroupOnly');
   const name = cleanName(request.name ?? '');
   if (!name) throw invalid('Dê um nome para o grupo.', 'groupName');
   const now = deps.clock.now().toISOString();
@@ -43,10 +45,14 @@ export async function groupDetail(deps: Dependencies, user: User, groupId: numbe
   const { group, members, me, expenses, settlements, balances } = ledger;
   const nameOf = new Map(members.map((m) => [m.id, m.id === me.id ? 'Você' : m.name]));
   const usersWithPix = new Set<number>();
+  const memberUsers = new Map<number, User>();
   for (const m of members) {
     if (!m.userId) continue;
     const u = m.userId === user.id ? user : await deps.users.findById(m.userId);
-    if (u?.pixKey) usersWithPix.add(m.id);
+    if (u) {
+      memberUsers.set(m.id, u);
+      if (u.pixKey) usersWithPix.add(m.id);
+    }
   }
   return {
     id: group.id,
@@ -59,7 +65,7 @@ export async function groupDetail(deps: Dependencies, user: User, groupId: numbe
       id: m.id,
       name: m.name,
       isMe: m.id === me.id,
-      hasAccount: m.userId !== null,
+      hasAccount: m.userId !== null && memberUsers.get(m.id)?.guestGroupId === null,
       hasPixKey: usersWithPix.has(m.id),
       balanceCents: balances.get(m.id) ?? 0,
     })),
@@ -94,7 +100,7 @@ export async function groupDetail(deps: Dependencies, user: User, groupId: numbe
 
 /** Home screen: balance per group and per person, across every group. */
 export async function home(deps: Dependencies, user: User): Promise<HomeResponse> {
-  const memberships = await deps.groups.membershipsOf(user.id);
+  const memberships = (await deps.groups.membershipsOf(user.id)).filter((m) => user.guestGroupId === null || m.groupId === user.guestGroupId);
   const groups: HomeResponse['groups'] = [];
   const friends = new Map<string, FriendSummary & { groups: Set<number> }>();
   for (const membership of memberships) {
@@ -143,7 +149,17 @@ export async function viewInvite(deps: Dependencies, user: User | null, token: s
     groupName: group.name,
     invitedBy: creator?.name ?? '',
     expenseCount: await deps.expenses.countByGroup(group.id),
-    members: members.map((m) => ({ id: m.id, name: m.name, hasAccount: m.userId !== null })),
+    members: await Promise.all(
+      members.map(async (m) => {
+        const memberUser = m.userId === null ? null : m.userId === user?.id ? user : await deps.users.findById(m.userId);
+        return {
+          id: m.id,
+          name: m.name,
+          hasAccount: memberUser !== null && memberUser.guestGroupId === null,
+          claimed: m.userId !== null,
+        };
+      }),
+    ),
     alreadyMember: !!user && members.some((m) => m.userId === user.id),
   };
 }
@@ -154,6 +170,7 @@ export async function joinGroup(deps: Dependencies, user: User, token: string, c
   if (!group) throw notFound(MESSAGES.inviteNotFound, 'invite');
   const members = await deps.groups.members(group.id);
   if (members.some((m) => m.userId === user.id)) return { groupId: group.id };
+  if (user.guestGroupId !== null) throw invalid(MESSAGES.guestGroupOnly, 'guestGroupOnly');
   const now = deps.clock.now().toISOString();
   let memberId: number;
   if (choice.memberId) {
@@ -166,4 +183,45 @@ export async function joinGroup(deps: Dependencies, user: User, token: string, c
   }
   await deps.activity.add({ groupId: group.id, memberId, kind: 'member_joined', data: {}, createdAt: now });
   return { groupId: group.id };
+}
+
+/** Creates a session tied to the invited group, without requiring an e-mail or password. */
+export async function joinGroupAsGuest(deps: Dependencies, token: string, choice: { memberId?: number; name?: string }) {
+  const group = await deps.groups.findByInviteToken(token);
+  if (!group) throw notFound(MESSAGES.inviteNotFound, 'invite');
+  const members = await deps.groups.members(group.id);
+  const target = choice.memberId ? members.find((m) => m.id === choice.memberId && m.userId === null) : null;
+  if (choice.memberId && !target) throw conflict(MESSAGES.memberTaken, 'memberTaken');
+  const name = cleanName(target?.name ?? choice.name ?? '');
+  if (!name) throw invalid(MESSAGES.nameRequired, 'nameRequired');
+
+  const user = await deps.users.create({
+    name,
+    email: `guest-${deps.random.token(24)}@guest.rachadinha.invalid`,
+    passwordHash: null,
+    googleSub: null,
+    phone: null,
+    pixKey: null,
+    pixKeyType: null,
+    guestGroupId: group.id,
+    createdAt: deps.clock.now().toISOString(),
+  });
+  const now = deps.clock.now().toISOString();
+  let memberId: number;
+  if (target) {
+    if (!(await deps.groups.claimMember(target.id, user.id))) {
+      await deps.users.deleteGuest(user.id);
+      throw conflict(MESSAGES.memberTaken, 'memberTaken');
+    }
+    memberId = target.id;
+  } else {
+    try {
+      memberId = (await deps.groups.addMember({ groupId: group.id, userId: user.id, name, joinedAt: now })).id;
+    } catch (error) {
+      await deps.users.deleteGuest(user.id);
+      throw error;
+    }
+  }
+  await deps.activity.add({ groupId: group.id, memberId, kind: 'member_joined', data: {}, createdAt: now });
+  return { groupId: group.id, user, sessionToken: await createSessionToken(deps, user.id) };
 }

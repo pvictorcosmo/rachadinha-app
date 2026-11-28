@@ -12,6 +12,7 @@ export interface User {
   phone: string | null;
   pixKey: string | null;
   pixKeyType: PixKeyType | null;
+  guestGroupId: number | null;
   createdAt: string;
 }
 

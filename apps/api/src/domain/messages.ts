@@ -15,6 +15,8 @@ export const MESSAGES = {
   groupNotFound: 'Grupo não encontrado. Ele pode ter sido apagado ou você não faz parte dele.',
   inviteNotFound: 'Esse convite não vale mais. Peça um link novo para quem te chamou.',
   memberTaken: 'Alguém já entrou com esse nome. Escolha outro ou entre como pessoa nova.',
+  guestGroupOnly: 'Esse acesso vale só para o grupo do convite. Crie uma conta para participar de outros grupos.',
+  accountAlreadyExists: 'Você já está usando uma conta. Saia dela antes de criar outra.',
   memberNotInGroup: 'Uma das pessoas não faz parte deste grupo.',
   expenseNotFound: 'Despesa não encontrada. Talvez alguém tenha apagado.',
   payersMismatch: 'A soma de quem pagou precisa dar o valor total.',

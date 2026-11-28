@@ -9,9 +9,10 @@ import { Avatar, ErrorState, Loading, Logo, useData } from '../ui/kit';
 export function InvitePage() {
   const token = useParams().token ?? '';
   const navigate = useNavigate();
-  const { user, ready } = useSession();
+  const { user, ready, refresh } = useSession();
   const { data, error, loading, reload } = useData(() => api.invite(token), [token, user?.id]);
   const [choice, setChoice] = useState<number | 'new' | null>(null);
+  const [guestName, setGuestName] = useState('');
   const [busy, setBusy] = useState(false);
   const [joinError, setJoinError] = useState('');
 
@@ -19,17 +20,19 @@ export function InvitePage() {
   if (error || !data) return <main className="screen"><ErrorState message={error ?? ''} retry={reload} /></main>;
   if (data.alreadyMember) return <Navigate to={`/grupos/${data.groupId}`} replace />;
 
-  const free = data.members.filter((m) => !m.hasAccount);
+  const free = data.members.filter((m) => !m.claimed);
   const selected = choice === 'new' ? null : data.members.find((m) => m.id === choice);
 
   async function join() {
-    if (!user) {
-      navigate(`/entrar?depois=${encodeURIComponent(`/convite/${token}`)}`);
-      return;
-    }
     setBusy(true);
     setJoinError('');
     try {
+      if (!user) {
+        const { groupId } = await api.join(token, choice === 'new' ? { name: guestName.trim() } : { memberId: choice ?? undefined });
+        await refresh();
+        navigate(`/grupos/${groupId}`, { replace: true });
+        return;
+      }
       const { groupId } = await api.join(token, choice === 'new' || choice === null ? {} : { memberId: choice });
       navigate(`/grupos/${groupId}`, { replace: true });
     } catch (e) {
@@ -39,7 +42,18 @@ export function InvitePage() {
     }
   }
 
-  const cta = !user ? 'Entrar ou criar conta' : selected ? `Sou ${firstName(selected.name)}, entrar` : 'Entrar no grupo';
+  const guestNameMissing = !user && choice === 'new' && !guestName.trim();
+  const cta = !user
+    ? choice === 'new'
+      ? guestNameMissing
+        ? 'Diga seu nome'
+        : 'Continuar sem criar conta'
+      : selected
+        ? `Sou ${firstName(selected.name)}, continuar`
+        : 'Escolha seu nome'
+    : selected
+      ? `Sou ${firstName(selected.name)}, entrar`
+      : 'Entrar no grupo';
   return (
     <main className="screen">
       <div className="dark" style={{ background: 'var(--mata)', color: '#fff', padding: '24px 24px 30px', borderRadius: '0 0 28px 28px' }}>
@@ -81,6 +95,12 @@ export function InvitePage() {
         >
           Não estou na lista: entrar como pessoa nova
         </button>
+        {!user && choice === 'new' && (
+          <label className="field">
+            Como podemos te chamar?
+            <input className="input" autoComplete="name" value={guestName} onChange={(event) => setGuestName(event.target.value)} placeholder="Paulo" />
+          </label>
+        )}
         {joinError && (
           <p className="error-text" role="alert">
             {joinError}
@@ -88,11 +108,17 @@ export function InvitePage() {
         )}
       </div>
       <div className="bottom-bar">
-        <button type="button" className="btn" disabled={busy || (!!user && choice === null && free.length > 0)} onClick={() => void join()}>
+        <button type="button" className="btn" disabled={busy || guestNameMissing || choice === null} onClick={() => void join()}>
           {cta}
         </button>
         <span className="muted" style={{ fontSize: 13, textAlign: 'center' }}>
-          {user ? 'Você entra com sua conta.' : 'Leva menos de um minuto, é grátis.'} <Link to="/">Início</Link>
+          {user ? 'Você entra com sua conta.' : 'Sem cadastro agora. Se quiser, crie uma conta depois para usar outros grupos.'} <Link to="/">Início</Link>
+          {!user && (
+            <>
+              <br />
+              Já tem conta? <Link to={`/entrar?depois=${encodeURIComponent(`/convite/${token}`)}`}>Entrar</Link>
+            </>
+          )}
         </span>
       </div>
     </main>

@@ -17,17 +17,20 @@ export function toUserView(user: User): UserView {
   return {
     id: user.id,
     name: user.name,
-    email: user.email,
+    email: user.guestGroupId === null ? user.email : '',
     phone: user.phone,
     pixKey: user.pixKey,
     pixKeyType: user.pixKeyType,
     hasPassword: !!user.passwordHash,
+    isGuest: user.guestGroupId !== null,
   };
 }
 
 export function normalizeEmail(raw: string): string {
   const email = raw.trim().toLowerCase();
-  if (email.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw invalid(MESSAGES.invalidEmail, 'email');
+  if (email.length > 120 || email.endsWith('@guest.rachadinha.invalid') || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw invalid(MESSAGES.invalidEmail, 'email');
+  }
   return email;
 }
 
@@ -38,22 +41,29 @@ function checkPassword(password: string) {
   if (password.length > 200) throw invalid(MESSAGES.passwordTooShort, 'password');
 }
 
-export async function signup(deps: Dependencies, input: { name: string; email: string; password: string }) {
+export async function signup(deps: Dependencies, input: { name: string; email: string; password: string }, currentUser?: User | null) {
   const name = cleanName(input.name ?? '');
   if (!name) throw invalid(MESSAGES.nameRequired, 'nameRequired');
   const email = normalizeEmail(input.email ?? '');
   checkPassword(input.password ?? '');
-  if (await deps.users.findByEmail(email)) throw conflict(MESSAGES.emailTaken, 'emailTaken');
-  const user = await deps.users.create({
-    name,
-    email,
-    passwordHash: await deps.passwords.hash(input.password),
-    googleSub: null,
-    phone: null,
-    pixKey: null,
-    pixKeyType: null,
-    createdAt: deps.clock.now().toISOString(),
-  });
+  const existing = await deps.users.findByEmail(email);
+  if (existing && existing.id !== currentUser?.id) throw conflict(MESSAGES.emailTaken, 'emailTaken');
+  if (currentUser && currentUser.guestGroupId === null) throw conflict(MESSAGES.accountAlreadyExists, 'accountAlreadyExists');
+
+  const passwordHash = await deps.passwords.hash(input.password);
+  const user = currentUser
+    ? await deps.users.update(currentUser.id, { name, email, passwordHash, guestGroupId: null })
+    : await deps.users.create({
+        name,
+        email,
+        passwordHash,
+        googleSub: null,
+        phone: null,
+        pixKey: null,
+        pixKeyType: null,
+        guestGroupId: null,
+        createdAt: deps.clock.now().toISOString(),
+      });
   return { user, sessionToken: await createSessionToken(deps, user.id) };
 }
 
@@ -104,6 +114,7 @@ export async function loginWithGoogle(deps: Dependencies, code: string, redirect
       phone: null,
       pixKey: null,
       pixKeyType: null,
+      guestGroupId: null,
       createdAt: deps.clock.now().toISOString(),
     });
   }
