@@ -27,6 +27,8 @@ export const schemas = {
   createExpense: z.object({
     description: z.string().max(80),
     amountCents: cents,
+    quantity: z.number().int().min(1).max(100_000).optional(),
+    unitPriceCents: cents.nullable().optional(),
     spentOn: z.string().optional(),
     category: z.enum(CATEGORIES).optional(),
     payers: z.array(z.object({ memberId: id, cents })).max(50).default([]),
@@ -38,6 +40,8 @@ export const schemas = {
   updateExpense: z.object({
     description: z.string().max(80),
     amountCents: cents,
+    quantity: z.number().int().min(1).max(100_000).optional(),
+    unitPriceCents: cents.nullable().optional(),
     spentOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     category: z.enum(CATEGORIES),
     payers: z.array(z.object({ memberId: id, cents })).max(50),

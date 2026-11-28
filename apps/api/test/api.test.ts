@@ -294,6 +294,67 @@ describe('convite sem cadastro', () => {
 });
 
 describe('expenses, payments and Pix', () => {
+  it('stores quantities and unit prices while keeping the expense total as the ledger amount', async () => {
+    const victor = await h.login(VICTOR, 'Victor Cosmo');
+    const group = await groupWith(victor, ['Ana Lima']);
+    const created = await h.call<{ id: number }>(`/groups/${group.id}/expenses`, {
+      cookie: victor,
+      json: {
+        description: 'Creme de Leite',
+        amountCents: 2340,
+        quantity: 6,
+        unitPriceCents: 390,
+        splitMode: 'equal',
+        everyone: true,
+        participants: [],
+      },
+    });
+    expect(created.status).toBe(201);
+    const expense = await h.call(`/groups/${group.id}/expenses/${created.data.id}`, { cookie: victor });
+    expect(expense.data).toMatchObject({
+      description: 'Creme de Leite',
+      amountCents: 2340,
+      quantity: 6,
+      unitPriceCents: 390,
+    });
+    const groupAfterCreate = await h.call<GroupDetail>(`/groups/${group.id}`, { cookie: victor });
+    expect(groupAfterCreate.data.expenses[0]).toMatchObject({ amountCents: 2340, quantity: 6, unitPriceCents: 390 });
+
+    const invalidPrice = await h.call(`/groups/${group.id}/expenses`, {
+      cookie: victor,
+      json: {
+        description: 'Preço inconsistente',
+        amountCents: 2340,
+        quantity: 6,
+        unitPriceCents: 400,
+        splitMode: 'equal',
+        everyone: true,
+        participants: [],
+      },
+    });
+    expect(invalidPrice.status).toBe(400);
+    expect(invalidPrice.data.code).toBe('unitPrice');
+
+    await h.call(`/groups/${group.id}/expenses/${created.data.id}`, {
+      method: 'PATCH',
+      cookie: victor,
+      json: {
+        description: 'Creme de Leite',
+        amountCents: 2400,
+        quantity: 6,
+        unitPriceCents: 400,
+        spentOn: '2026-11-28',
+        category: 'mercado',
+        payers: [],
+        splitMode: 'equal',
+        everyone: true,
+        participants: [],
+      },
+    });
+    const edited = await h.call(`/groups/${group.id}/expenses/${created.data.id}`, { cookie: victor });
+    expect(edited.data).toMatchObject({ amountCents: 2400, quantity: 6, unitPriceCents: 400 });
+  });
+
   it('validates the split', async () => {
     const victor = await h.login(VICTOR, 'Victor Cosmo');
     const group = await groupWith(victor, ['Ana Lima']);
@@ -374,6 +435,8 @@ describe('expenses, payments and Pix', () => {
         return {
           description: 'Mercado',
           amountCents: 8600,
+          quantity: 1,
+          unitPriceCents: null,
           category: 'mercado',
           payerMemberIds: [meMemberId],
           participantMemberIds: [meMemberId, ana!.id],
@@ -399,6 +462,8 @@ describe('expenses, payments and Pix', () => {
     expect(draft.data).toMatchObject({
       description: 'Mercado',
       amountCents: 8600,
+      quantity: 1,
+      unitPriceCents: null,
       category: 'mercado',
       participantMemberIds: [group.byName.me, group.byName['Ana Lima']],
       everyone: false,

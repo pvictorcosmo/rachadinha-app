@@ -77,7 +77,11 @@ function amountInput(cents: number) {
 
 function ExpenseForm({ group, existing }: { group: GroupDetail; existing?: ExpenseDetail }) {
   const navigate = useNavigate();
-  const [amountText, setAmountText] = useState(() => existing ? amountInput(existing.amountCents) : '');
+  const [priceMode, setPriceMode] = useState<'total' | 'unit'>(() => existing?.unitPriceCents ? 'unit' : 'total');
+  const [amountText, setAmountText] = useState(() => existing ? amountInput(existing.unitPriceCents ?? existing.amountCents) : '');
+  const [quantityText, setQuantityText] = useState(() =>
+    existing && (existing.quantity > 1 || existing.unitPriceCents !== null) ? String(existing.quantity) : '',
+  );
   const [description, setDescription] = useState(existing?.description ?? '');
   const [category, setCategory] = useState<string>(existing?.category ?? 'geral');
   const [spentOn, setSpentOn] = useState(existing?.spentOn ?? new Date().toLocaleDateString('sv-SE'));
@@ -97,7 +101,11 @@ function ExpenseForm({ group, existing }: { group: GroupDetail; existing?: Expen
   const [aiConfidence, setAiConfidence] = useState<number | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
 
-  const amountCents = parseAmountToCents(amountText) ?? 0;
+  const enteredCents = parseAmountToCents(amountText) ?? 0;
+  const quantity = quantityText.trim() ? Number(quantityText) : priceMode === 'unit' ? 0 : 1;
+  const quantityValid = Number.isSafeInteger(quantity) && quantity >= 1 && quantity <= 100_000;
+  const calculatedAmount = priceMode === 'unit' ? enteredCents * quantity : enteredCents;
+  const amountCents = quantityValid && Number.isSafeInteger(calculatedAmount) && calculatedAmount <= 100_000_000 ? calculatedAmount : 0;
 
   // "Todo o grupo" only splits equally; choosing another mode turns it off.
   useEffect(() => {
@@ -129,7 +137,9 @@ function ExpenseForm({ group, existing }: { group: GroupDetail; existing?: Expen
   const shareOf = (id: number) => shares.find((s) => s.memberId === id)?.cents;
 
   let status = '';
-  if (!amountCents) status = 'Digite o valor';
+  if (!quantityValid) status = 'Informe uma quantidade inteira maior que zero';
+  else if (calculatedAmount > 100_000_000) status = 'O valor total passou do limite permitido';
+  else if (!amountCents) status = priceMode === 'unit' ? 'Digite o preço por unidade' : 'Digite o valor total';
   else if (payerId === 'many' && payersTotal !== amountCents) status = `Quem pagou soma ${formatBRL(payersTotal)} de ${formatBRL(amountCents)}`;
   else if (problem?.code === 'noParticipants') status = 'Escolha quem divide';
   else if (problem?.code === 'exactMismatch') status = `Faltam ${formatBRL(problem.differenceCents)} para fechar`;
@@ -146,6 +156,8 @@ function ExpenseForm({ group, existing }: { group: GroupDetail; existing?: Expen
       const request = {
         description,
         amountCents,
+        quantity,
+        unitPriceCents: priceMode === 'unit' ? enteredCents : null,
         spentOn,
         category,
         payers,
@@ -174,7 +186,15 @@ function ExpenseForm({ group, existing }: { group: GroupDetail; existing?: Expen
     try {
       const draft = await api.draftExpense(group.id, aiText);
       if (draft.description) setDescription(draft.description);
-      if (draft.amountCents !== null) setAmountText(amountInput(draft.amountCents));
+      if (draft.unitPriceCents !== null) {
+        setQuantityText(String(draft.quantity));
+        setPriceMode('unit');
+        setAmountText(amountInput(draft.unitPriceCents));
+      } else {
+        setQuantityText(draft.quantity > 1 ? String(draft.quantity) : '');
+        setPriceMode('total');
+        if (draft.amountCents !== null) setAmountText(amountInput(draft.amountCents));
+      }
       setCategory(draft.category);
       if (draft.payerMemberIds.length === 1) {
         setPayerId(draft.payerMemberIds[0]);
@@ -230,15 +250,25 @@ function ExpenseForm({ group, existing }: { group: GroupDetail; existing?: Expen
                 className="input"
                 value={aiText}
                 onChange={(event) => setAiText(event.target.value)}
-                placeholder="Ex.: paguei 86 no mercado, divide comigo e Ana"
+                placeholder="Ex.: R$ 200 de creme de leite, 6 un.; ou R$ 3,90 cada, peguei 6"
                 maxLength={500}
                 rows={2}
                 style={{ height: 'auto', minHeight: 76, padding: '12px 14px', resize: 'vertical' }}
               />
             </label>
-            <button type="button" className="btn outline" disabled={!aiText.trim() || aiBusy} onClick={() => void interpretExpense()}>
-              {aiBusy ? 'Interpretando…' : 'Preencher rascunho com IA'}
+            <button type="button" className="btn outline ai-button" aria-busy={aiBusy} disabled={!aiText.trim() || aiBusy} onClick={() => void interpretExpense()}>
+              <Icon name="sparkles" size={19} />
+              {aiBusy ? 'Pensando na despesa…' : 'Preencher rascunho com IA'}
             </button>
+            {aiBusy && (
+              <div className="ai-thinking" role="status" aria-live="polite">
+                <span className="ai-thinking-mark"><Icon name="sparkles" size={23} /></span>
+                <span>
+                  <b>Organizando sua despesa</b>
+                  <span className="sub">Conferindo item, quantidade, valor e divisão…</span>
+                </span>
+              </div>
+            )}
             {aiNote && <span className="muted" role="status" style={{ fontSize: 13 }}>{aiNote}</span>}
             {aiConfidence !== null && aiConfidence < 0.65 && <span className="error-text" role="status">Confira os campos com atenção: a interpretação pode estar imprecisa.</span>}
             <span className="muted" style={{ fontSize: 12 }}>A IA só preenche o formulário. Revise tudo antes de salvar.</span>
@@ -246,10 +276,29 @@ function ExpenseForm({ group, existing }: { group: GroupDetail; existing?: Expen
         </div>
       )}
       <form className="content" onSubmit={submit} id="expense-form">
+        <div className="segmented" role="group" aria-label="Como informar o preço">
+          <button type="button" aria-pressed={priceMode === 'total'} onClick={() => setPriceMode('total')}>Valor total</button>
+          <button type="button" aria-pressed={priceMode === 'unit'} onClick={() => setPriceMode('unit')}>Por unidade</button>
+        </div>
         <label style={{ textAlign: 'center', display: 'block' }}>
-          <span style={{ fontSize: 13, color: 'var(--mudo)' }}>Quanto foi?</span>
+          <span style={{ fontSize: 13, color: 'var(--mudo)' }}>{priceMode === 'unit' ? 'Quanto custa cada unidade?' : 'Quanto foi no total?'}</span>
           <input className="amount-input" inputMode="decimal" placeholder="R$ 0,00" value={amountText} onChange={(e) => setAmountText(e.target.value.replace(/[^\d.,]/g, ''))} autoFocus />
         </label>
+        <div className="quantity-row">
+          <label className="field">
+            Quantidade
+            <input className="input" type="number" inputMode="numeric" min="1" max="100000" step="1" placeholder={priceMode === 'unit' ? 'Ex.: 6' : 'Opcional'} value={quantityText} onChange={(event) => setQuantityText(event.target.value)} />
+          </label>
+          <span className="quantity-summary" aria-live="polite">
+            {quantityValid && amountCents > 0
+              ? priceMode === 'unit'
+                ? `${formatBRL(enteredCents)} × ${quantity} = ${formatBRL(amountCents)} total`
+                : quantity > 1
+                  ? `${quantity} unidades · ${formatBRL(amountCents)} total`
+                  : 'Lance unitário'
+              : priceMode === 'unit' ? 'Informe quantas unidades comprou' : 'Você pode informar quantas unidades comprou'}
+          </span>
+        </div>
 
         <div className="card flush">
           <label className="row" style={{ cursor: 'text' }}>

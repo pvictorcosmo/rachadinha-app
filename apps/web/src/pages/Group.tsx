@@ -216,6 +216,7 @@ export function GroupPage() {
                         </span>
                         <span className="sub">
                           {e.payerLabel} pagou {formatBRL(e.amountCents)}
+                          {e.quantity > 1 ? ` · ${e.quantity} un.${e.unitPriceCents !== null ? ` × ${formatBRL(e.unitPriceCents)}/un.` : ''}` : ''}
                           {e.everyone ? ' · todo o grupo' : ''}
                         </span>
                       </span>

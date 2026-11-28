@@ -106,6 +106,8 @@ export async function groupDetail(deps: Dependencies, user: User, groupId: numbe
       id: e.id,
       description: e.description,
       amountCents: e.amountCents,
+      quantity: e.quantity,
+      unitPriceCents: e.unitPriceCents,
       spentOn: e.spentOn,
       category: e.category,
       payerLabel: e.payers.length > 1 ? `${e.payers.length} pessoas` : (nameOf.get(e.payers[0]?.memberId) ?? '—'),

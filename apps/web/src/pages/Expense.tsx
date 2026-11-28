@@ -80,6 +80,11 @@ export function ExpensePage() {
           <div className="big-number" style={{ fontSize: 34 }}>
             {formatBRL(e.amountCents)}
           </div>
+          {(e.quantity > 1 || e.unitPriceCents !== null) && (
+            <p className="page-sub" style={{ fontSize: 14 }}>
+              {e.quantity} {e.quantity === 1 ? 'unidade' : 'unidades'}{e.unitPriceCents !== null ? ` · ${formatBRL(e.unitPriceCents)} por unidade` : ''}
+            </p>
+          )}
           <p className="page-sub" style={{ fontSize: 13 }}>
             {e.source === 'whatsapp' ? 'Lançada pelo WhatsApp' : 'Lançada'} por {e.createdByName} · {new Date(`${e.spentOn}T12:00:00`).toLocaleDateString('pt-BR')} · {e.category}
           </p>

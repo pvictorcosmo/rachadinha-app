@@ -6,6 +6,8 @@ type ExpenseRow = {
   group_id: number;
   description: string;
   amount_cents: number;
+  quantity: number;
+  unit_price_cents: number | null;
   category: string;
   spent_on: string;
   split_mode: Expense['splitMode'];
@@ -34,6 +36,8 @@ export class SqlExpenseRepository implements ExpenseRepository {
       groupId: r.group_id,
       description: r.description,
       amountCents: r.amount_cents,
+      quantity: r.quantity,
+      unitPriceCents: r.unit_price_cents,
       category: r.category,
       spentOn: r.spent_on,
       splitMode: r.split_mode,
@@ -50,10 +54,10 @@ export class SqlExpenseRepository implements ExpenseRepository {
   async create(e: NewExpense) {
     const row = await this.db
       .prepare(
-        `INSERT INTO expenses (group_id, description, amount_cents, category, spent_on, split_mode, everyone, source, created_by_member, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+        `INSERT INTO expenses (group_id, description, amount_cents, quantity, unit_price_cents, category, spent_on, split_mode, everyone, source, created_by_member, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
       )
-      .bind(e.groupId, e.description, e.amountCents, e.category, e.spentOn, e.splitMode, e.everyone ? 1 : 0, e.source, e.createdByMember, e.createdAt)
+      .bind(e.groupId, e.description, e.amountCents, e.quantity, e.unitPriceCents, e.category, e.spentOn, e.splitMode, e.everyone ? 1 : 0, e.source, e.createdByMember, e.createdAt)
       .first<ExpenseRow>();
     const id = row!.id;
     await this.db.batch([
@@ -66,8 +70,8 @@ export class SqlExpenseRepository implements ExpenseRepository {
   async update(e: Expense) {
     const results = await this.db.batch([
       this.db
-        .prepare('UPDATE expenses SET description = ?, amount_cents = ?, category = ?, spent_on = ?, split_mode = ?, everyone = ? WHERE id = ? AND group_id = ? AND deleted_at IS NULL RETURNING id')
-        .bind(e.description, e.amountCents, e.category, e.spentOn, e.splitMode, e.everyone ? 1 : 0, e.id, e.groupId),
+        .prepare('UPDATE expenses SET description = ?, amount_cents = ?, quantity = ?, unit_price_cents = ?, category = ?, spent_on = ?, split_mode = ?, everyone = ? WHERE id = ? AND group_id = ? AND deleted_at IS NULL RETURNING id')
+        .bind(e.description, e.amountCents, e.quantity, e.unitPriceCents, e.category, e.spentOn, e.splitMode, e.everyone ? 1 : 0, e.id, e.groupId),
       this.db.prepare('DELETE FROM expense_payers WHERE expense_id = ? AND EXISTS (SELECT 1 FROM expenses WHERE id = ? AND group_id = ? AND deleted_at IS NULL)').bind(e.id, e.id, e.groupId),
       this.db.prepare('DELETE FROM expense_participants WHERE expense_id = ? AND EXISTS (SELECT 1 FROM expenses WHERE id = ? AND group_id = ? AND deleted_at IS NULL)').bind(e.id, e.id, e.groupId),
       ...e.payers.map((p) => this.db.prepare('INSERT INTO expense_payers (expense_id, member_id, cents) SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM expenses WHERE id = ? AND group_id = ? AND deleted_at IS NULL)').bind(e.id, p.memberId, p.cents, e.id, e.groupId)),

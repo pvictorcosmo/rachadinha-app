@@ -35,6 +35,15 @@ async function prepareExpense(
   const description = request.description?.trim().replace(/\s+/g, ' ').slice(0, 80);
   if (!description) throw invalid('Diga o que foi a despesa.', 'description');
   if (!Number.isSafeInteger(request.amountCents) || request.amountCents <= 0) throw invalid('Digite um valor maior que zero.', 'amount');
+  const quantity = request.quantity ?? 1;
+  const unitPriceCents = request.unitPriceCents ?? null;
+  if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100_000) throw invalid('Confira a quantidade de itens.', 'quantity');
+  if (
+    unitPriceCents !== null &&
+    (!Number.isSafeInteger(unitPriceCents) || unitPriceCents <= 0 || unitPriceCents * quantity !== request.amountCents)
+  ) {
+    throw invalid('O valor total precisa corresponder ao preço por unidade vezes a quantidade.', 'unitPrice');
+  }
   if (!SPLIT_MODES.includes(request.splitMode)) throw invalid(MESSAGES.splitInvalidValue, 'splitMode');
 
   const payers = request.payers?.length ? request.payers : [{ memberId: me.id, cents: request.amountCents }];
@@ -61,6 +70,8 @@ async function prepareExpense(
     values: {
       description,
       amountCents: request.amountCents,
+      quantity,
+      unitPriceCents,
       category,
       spentOn,
       splitMode: everyone ? ('equal' as const) : request.splitMode,
@@ -146,6 +157,8 @@ export async function expenseDetail(deps: Dependencies, user: User, groupId: num
     groupId,
     description: expense.description,
     amountCents: expense.amountCents,
+    quantity: expense.quantity,
+    unitPriceCents: expense.unitPriceCents,
     spentOn: expense.spentOn,
     category: expense.category,
     splitMode: expense.splitMode,

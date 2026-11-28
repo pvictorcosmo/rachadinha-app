@@ -26,9 +26,11 @@ rachadinha-app/
 
 ## Dados
 
-Tabelas em `migrations/0001_initial_schema.sql`:
+Tabelas definidas nas migrations:
 `users` (e-mail, hash da senha, Google, celular opcional), `login_attempts`, `expense_groups`, `members` (user_id nulo = nome sem conta), `expenses` (+ `expense_payers`,
 `expense_participants`), `settlements`, `comments`, `activity`, `bot_processed_messages`, `bot_pending_commands`.
+Despesas guardam o total em centavos e, opcionalmente, quantidade e preço por unidade; o saldo sempre usa o total.
+Migration `0006_expense_quantities.sql` adiciona esses metadados com quantidade padrão 1 para os lançamentos existentes.
 
 **Saldos não são guardados.** A cada leitura, `ledger.service.ts` carrega despesas e pagamentos do grupo e calcula tudo
 com `packages/shared`. É isso que faz "todo o grupo" acompanhar quem entra depois.
@@ -44,7 +46,7 @@ com `packages/shared`. É isso que faz "todo o grupo" acompanhar quem entra depo
 | `POST /groups`, `GET/PATCH /groups/:id`, `POST /groups/:id/members` | Grupos |
 | `GET /invites/:token`, `POST /invites/:token/join` | Convite e "Quem é você?" |
 | `POST /groups/:id/expenses`, `GET/PATCH/DELETE /groups/:id/expenses/:eid`, `POST …/comments` | Despesas; edição atualiza pagadores e divisão e registra o efeito incremental na Atividade |
-| `POST /groups/:id/expenses/draft`, `POST /groups/:id/balance/explanation` | Workers AI interpreta texto para preencher um rascunho e explica fatos de saldo já calculados pelo servidor; a pessoa revisa antes de salvar |
+| `POST /groups/:id/expenses/draft`, `POST /groups/:id/balance/explanation` | Workers AI interpreta texto para preencher um rascunho (incluindo quantidade e preço unitário) e explica fatos de saldo já calculados pelo servidor; a pessoa revisa antes de salvar |
 | `POST /groups/:id/reminders`, `/notifications/*` | Lembretes por Resend e Web Push; assinaturas push são individuais por usuário/dispositivo |
 | `POST /groups/:id/receipts/extract`, `GET …/receipts/:rid/image`, `DELETE /groups/:id/receipts/:rid` | Foto privada no R2; Workers AI sugere itens e a pessoa revisa antes de criar despesas separadas |
 | `POST /groups/:id/settlements`, `GET /groups/:id/pix?to=&amount=` | Quem deve registra o próprio pagamento; a API valida a dívida atual antes de atualizar o saldo. Pix copia e cola |

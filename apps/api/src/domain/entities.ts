@@ -45,6 +45,8 @@ export interface Expense {
   groupId: number;
   description: string;
   amountCents: number;
+  quantity: number;
+  unitPriceCents: number | null;
   category: string;
   spentOn: string;
   splitMode: SplitMode;

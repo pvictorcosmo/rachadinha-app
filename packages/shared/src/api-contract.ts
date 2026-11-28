@@ -108,6 +108,8 @@ export interface ExpenseListItem {
   id: number;
   description: string;
   amountCents: number;
+  quantity: number;
+  unitPriceCents: number | null;
   spentOn: string;
   category: string;
   payerLabel: string;
@@ -148,6 +150,10 @@ export interface GroupDetail {
 export interface CreateExpenseRequest {
   description: string;
   amountCents: number;
+  /** Total quantity of items. Defaults to one for older clients and existing flows. */
+  quantity?: number;
+  /** Set when amountCents is derived from an explicitly entered unit price. */
+  unitPriceCents?: number | null;
   spentOn?: string;
   category?: string;
   payers: { memberId: number; cents: number }[];
@@ -163,6 +169,8 @@ export interface ExpenseDetail {
   groupId: number;
   description: string;
   amountCents: number;
+  quantity: number;
+  unitPriceCents: number | null;
   spentOn: string;
   category: string;
   splitMode: SplitMode;
@@ -190,7 +198,10 @@ export interface ReceiptExtractionResponse {
 
 export interface ExpenseDraftResponse {
   description: string;
+  /** Total amount, including quantity when the text gives a per-unit price. */
   amountCents: number | null;
+  quantity: number;
+  unitPriceCents: number | null;
   category: string;
   payerMemberIds: number[];
   participantMemberIds: number[] | null;
