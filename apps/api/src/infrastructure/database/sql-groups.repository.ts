@@ -50,6 +50,25 @@ export class SqlGroupRepository implements GroupRepository {
         .run();
   }
 
+  async deleteGroup(id: number) {
+    await this.db.batch([
+      this.db.prepare('DELETE FROM comments WHERE expense_id IN (SELECT id FROM expenses WHERE group_id = ?)').bind(id),
+      this.db.prepare('DELETE FROM expense_payers WHERE expense_id IN (SELECT id FROM expenses WHERE group_id = ?)').bind(id),
+      this.db.prepare('DELETE FROM expense_participants WHERE expense_id IN (SELECT id FROM expenses WHERE group_id = ?)').bind(id),
+      this.db.prepare('DELETE FROM expenses WHERE group_id = ?').bind(id),
+      this.db.prepare('DELETE FROM settlements WHERE group_id = ?').bind(id),
+      this.db.prepare('DELETE FROM activity WHERE group_id = ?').bind(id),
+      this.db.prepare('DELETE FROM members WHERE group_id = ?').bind(id),
+      this.db.prepare('DELETE FROM users WHERE guest_group_id = ?').bind(id),
+      this.db.prepare('DELETE FROM expense_groups WHERE id = ?').bind(id),
+    ]);
+  }
+
+  async leaveGroup(groupId: number, userId: number) {
+    const result = await this.db.prepare('UPDATE members SET user_id = NULL WHERE group_id = ? AND user_id = ?').bind(groupId, userId).run();
+    return (result.meta.changes ?? 0) > 0;
+  }
+
   async members(groupId: number) {
     const { results } = await this.db.prepare('SELECT * FROM members WHERE group_id = ? ORDER BY id').bind(groupId).all<MemberRow>();
     return results.map(toMember);

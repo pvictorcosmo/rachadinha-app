@@ -4,6 +4,7 @@ Dividir a conta sem climão. Lance o gasto, o app calcula quem deve quanto e voc
 Grátis para rodar: Cloudflare Pages + D1, login por e-mail e senha.
 
 - Grupos com convite por link: entre como convidado escolhendo seu nome e uma senha; recupere o acesso com o mesmo link e só a senha; crie uma conta depois para participar de mais grupos
+- Configurações do grupo: criador edita o nome e pode excluir o grupo; participantes podem sair sem apagar o histórico
 - Dividir igual, por valores, por porcentagem ou por cotas, com um ou vários pagadores
 - **Todo o grupo**: quem entrar depois também divide
 - Simplificar dívidas, Pix copia e cola com o valor certo, atividade com tudo que mudou

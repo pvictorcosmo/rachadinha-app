@@ -13,6 +13,8 @@ export const MESSAGES = {
   nameRequired: 'Diga seu nome para criar sua conta.',
   sessionExpired: 'Sua sessão terminou. Entre de novo com o seu celular.',
   groupNotFound: 'Grupo não encontrado. Ele pode ter sido apagado ou você não faz parte dele.',
+  groupOwnerOnly: 'Só quem criou o grupo pode alterar o nome ou excluir o grupo.',
+  groupCreatorCannotLeave: 'Quem criou o grupo não pode sair. Você pode excluir o grupo nas configurações.',
   inviteNotFound: 'Esse convite não vale mais. Peça um link novo para quem te chamou.',
   memberTaken: 'Alguém já entrou com esse nome. Escolha outro ou entre como pessoa nova.',
   guestGroupOnly: 'Esse acesso vale só para o grupo do convite. Crie uma conta para participar de outros grupos.',

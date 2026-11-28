@@ -59,6 +59,8 @@ export const api = {
   createGroup: (name: string, memberNames: string[]) => request<{ id: number }>('/groups', { json: { name, memberNames } }),
   group: (id: number) => request<GroupDetail>(`/groups/${id}`),
   updateGroup: (id: number, changes: { name?: string; simplifyDebts?: boolean }) => request(`/groups/${id}`, { method: 'PATCH', json: changes }),
+  deleteGroup: (id: number) => request(`/groups/${id}`, { method: 'DELETE' }),
+  leaveGroup: (id: number) => request(`/groups/${id}/leave`, { json: {} }),
   addMember: (id: number, name: string) => request<{ id: number }>(`/groups/${id}/members`, { json: { name } }),
 
   createExpense: (groupId: number, body: CreateExpenseRequest) => request<{ id: number }>(`/groups/${groupId}/expenses`, { json: body }),

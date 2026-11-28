@@ -1,5 +1,5 @@
 import type { CreateGroupRequest, FriendSummary, GroupDetail, HomeResponse, InviteView } from '@rachadinha/shared';
-import { conflict, invalid, notFound, tooMany, unauthenticated } from '../../domain/domain-error';
+import { conflict, forbidden, invalid, notFound, tooMany, unauthenticated } from '../../domain/domain-error';
 import type { Member, User } from '../../domain/entities';
 import { MESSAGES } from '../../domain/messages';
 import type { Dependencies } from '../ports/dependencies';
@@ -37,10 +37,25 @@ export async function createGroup(deps: Dependencies, user: User, request: Creat
 }
 
 export async function updateGroup(deps: Dependencies, user: User, groupId: number, changes: { name?: string; simplifyDebts?: boolean }) {
-  await loadLedger(deps, user, groupId); // membership check
+  const { group } = await loadLedger(deps, user, groupId);
+  if (changes.name !== undefined && group.createdBy !== user.id) throw forbidden(MESSAGES.groupOwnerOnly, 'groupOwnerOnly');
   const name = changes.name === undefined ? undefined : cleanName(changes.name);
   if (name === '') throw invalid('Dê um nome para o grupo.', 'groupName');
   await deps.groups.update(groupId, { ...(name ? { name } : {}), ...(changes.simplifyDebts !== undefined ? { simplifyDebts: changes.simplifyDebts } : {}) });
+}
+
+export async function deleteGroup(deps: Dependencies, user: User, groupId: number) {
+  const { group } = await loadLedger(deps, user, groupId);
+  if (group.createdBy !== user.id) throw forbidden(MESSAGES.groupOwnerOnly, 'groupOwnerOnly');
+  await deps.groups.deleteGroup(groupId);
+}
+
+export async function leaveGroup(deps: Dependencies, user: User, groupId: number) {
+  const { group } = await loadLedger(deps, user, groupId);
+  if (group.createdBy === user.id) throw forbidden(MESSAGES.groupCreatorCannotLeave, 'groupCreatorCannotLeave');
+  const left = await deps.groups.leaveGroup(groupId, user.id);
+  if (!left) throw notFound(MESSAGES.groupNotFound, 'group');
+  if (user.guestGroupId !== null) await deps.users.deleteGuest(user.id);
 }
 
 export async function addPlaceholderMember(deps: Dependencies, user: User, groupId: number, rawName: string): Promise<Member> {
@@ -70,6 +85,7 @@ export async function groupDetail(deps: Dependencies, user: User, groupId: numbe
   return {
     id: group.id,
     name: group.name,
+    createdByMe: group.createdBy === user.id,
     inviteToken: group.inviteToken,
     simplifyDebts: group.simplifyDebts,
     meMemberId: me.id,

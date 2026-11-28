@@ -18,6 +18,57 @@ async function groupWith(cookie: string, memberNames: string[]) {
   return { id: created.data.id, detail: detail.data, byName };
 }
 
+describe('edição e exclusão de grupos', () => {
+  it('permite editar o nome ao criador, sair a participantes e excluir os dados ao criador', async () => {
+    const owner = await h.login(VICTOR, 'Victor Cosmo');
+    const group = await groupWith(owner, ['Ana Lima']);
+    const token = group.detail.inviteToken;
+    expect(group.detail.createdByMe).toBe(true);
+
+    const renamed = await h.call(`/groups/${group.id}`, { method: 'PATCH', cookie: owner, json: { name: 'Casa Nova' } });
+    expect(renamed.status).toBe(200);
+    expect((await h.call<GroupDetail>(`/groups/${group.id}`, { cookie: owner })).data.name).toBe('Casa Nova');
+
+    const member = await h.login(ANA, 'Ana Lima');
+    await h.call(`/invites/${token}/join`, { cookie: member, json: { memberId: group.byName['Ana Lima'] } });
+    expect((await h.call<GroupDetail>(`/groups/${group.id}`, { cookie: member })).data.createdByMe).toBe(false);
+    expect((await h.call(`/groups/${group.id}`, { method: 'PATCH', cookie: member, json: { name: 'Nome indevido' } })).status).toBe(403);
+    expect((await h.call(`/groups/${group.id}`, { method: 'DELETE', cookie: member })).status).toBe(403);
+
+    const ownerGroup = (await h.call<GroupDetail>(`/groups/${group.id}`, { cookie: owner })).data;
+    const added = await h.call<{ id: number }>(`/groups/${group.id}/expenses`, {
+      cookie: owner,
+      json: {
+        description: 'Despesa para excluir',
+        amountCents: 5000,
+        splitMode: 'equal',
+        everyone: true,
+        payers: [{ memberId: ownerGroup.meMemberId, cents: 5000 }],
+        participants: [],
+      },
+    });
+    await h.call(`/groups/${group.id}/expenses/${added.data.id}/comments`, { cookie: member, json: { body: 'Comentário do grupo' } });
+
+    expect((await h.call(`/groups/${group.id}/leave`, { cookie: member, json: {} })).status).toBe(200);
+    expect((await h.call(`/groups/${group.id}`, { cookie: member })).status).toBe(404);
+    const afterLeave = (await h.call<GroupDetail>(`/groups/${group.id}`, { cookie: owner })).data;
+    expect(afterLeave.members.find((m) => m.name === 'Ana Lima')).toMatchObject({ hasAccount: false });
+
+    expect((await h.call(`/groups/${group.id}`, { method: 'DELETE', cookie: owner })).status).toBe(200);
+    expect((await h.call(`/groups/${group.id}`, { cookie: owner })).status).toBe(404);
+    expect((await h.call(`/invites/${token}`)).status).toBe(404);
+    expect((await h.call('/home', { cookie: owner })).data.groups).toHaveLength(0);
+  });
+
+  it('não permite ao criador sair sem excluir o grupo', async () => {
+    const owner = await h.login(VICTOR, 'Victor Cosmo');
+    const group = await groupWith(owner, []);
+    const left = await h.call(`/groups/${group.id}/leave`, { cookie: owner, json: {} });
+    expect(left.status).toBe(403);
+    expect(left.data.code).toBe('groupCreatorCannotLeave');
+  });
+});
+
 describe('login with e-mail and password', () => {
   it('creates the account, logs in and out, and refuses wrong passwords', async () => {
     const created = await h.call('/auth/signup', { json: { name: ' Victor  Cosmo ', email: 'Victor@Email.com', password: 'minha-senha' } });

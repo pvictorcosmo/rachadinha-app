@@ -130,6 +130,7 @@ export interface SettlementListItem {
 export interface GroupDetail {
   id: number;
   name: string;
+  createdByMe: boolean;
   inviteToken: string;
   simplifyDebts: boolean;
   meMemberId: number;

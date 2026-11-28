@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { formatBRL, type ExpenseListItem } from '@rachadinha/shared';
 import { api } from '../lib/api';
 import { Avatar, ErrorState, Icon, Loading, shortDate, TopBar, useData, useToast } from '../ui/kit';
@@ -13,9 +13,17 @@ function monthLabel(isoDate: string) {
 
 export function GroupPage() {
   const groupId = Number(useParams().groupId);
+  const navigate = useNavigate();
   const toast = useToast();
   const { data: group, error, loading, reload } = useData(() => api.group(groupId), [groupId]);
   const [filter, setFilter] = useState<Filter>('all');
+  const [groupName, setGroupName] = useState('');
+  const [savingName, setSavingName] = useState(false);
+  const [groupActionBusy, setGroupActionBusy] = useState(false);
+
+  useEffect(() => {
+    if (group) setGroupName(group.name);
+  }, [group?.name]);
 
   if (loading && !group) return <main className="screen"><TopBar back="/" /><Loading /></main>;
   if (error || !group) return <main className="screen"><TopBar back="/" /><ErrorState message={error ?? ''} retry={reload} /></main>;
@@ -28,6 +36,46 @@ export function GroupPage() {
     } else {
       await navigator.clipboard.writeText(inviteUrl);
       toast('Link do convite copiado');
+    }
+  }
+
+  async function saveGroupName(event: FormEvent) {
+    event.preventDefault();
+    setSavingName(true);
+    try {
+      await api.updateGroup(groupId, { name: groupName });
+      await reload();
+      toast('Nome do grupo atualizado');
+    } catch (e) {
+      toast((e as Error).message);
+    } finally {
+      setSavingName(false);
+    }
+  }
+
+  async function removeGroup() {
+    if (!confirm(`Excluir "${group!.name}" e apagar permanentemente despesas, pagamentos e histórico de todas as pessoas? Essa ação não pode ser desfeita.`)) return;
+    setGroupActionBusy(true);
+    try {
+      await api.deleteGroup(groupId);
+      toast('Grupo excluído');
+      navigate('/', { replace: true });
+    } catch (e) {
+      toast((e as Error).message);
+      setGroupActionBusy(false);
+    }
+  }
+
+  async function leaveGroup() {
+    if (!confirm(`Sair de "${group!.name}"? O grupo e o histórico continuam disponíveis para as outras pessoas.`)) return;
+    setGroupActionBusy(true);
+    try {
+      await api.leaveGroup(groupId);
+      toast('Você saiu do grupo');
+      navigate('/', { replace: true });
+    } catch (e) {
+      toast((e as Error).message);
+      setGroupActionBusy(false);
     }
   }
 
@@ -69,6 +117,33 @@ export function GroupPage() {
       </div>
 
       <div className="content">
+        <details className="card">
+          <summary style={{ cursor: 'pointer', fontWeight: 700 }}>Configurações do grupo</summary>
+          {group.createdByMe ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 16 }}>
+              <form onSubmit={saveGroupName} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <label className="field">
+                  Nome do grupo
+                  <input className="input" value={groupName} onChange={(event) => setGroupName(event.target.value)} maxLength={60} required />
+                </label>
+                <button className="btn outline" disabled={savingName || !groupName.trim() || groupName.trim() === group.name}>
+                  {savingName ? 'Salvando…' : 'Salvar nome'}
+                </button>
+              </form>
+              <button type="button" className="btn outline" style={{ color: 'var(--neg)' }} disabled={groupActionBusy} onClick={() => void removeGroup()}>
+                {groupActionBusy ? 'Aguarde…' : 'Excluir grupo e todos os dados'}
+              </button>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 14 }}>
+              <p className="muted" style={{ margin: 0, fontSize: 14 }}>Você pode sair sem apagar o grupo nem o histórico das outras pessoas.</p>
+              <button type="button" className="btn outline" disabled={groupActionBusy} onClick={() => void leaveGroup()}>
+                {groupActionBusy ? 'Aguarde…' : 'Sair do grupo'}
+              </button>
+            </div>
+          )}
+        </details>
+
         <section className="card" style={{ display: 'flex', alignItems: 'center', gap: 12 }} aria-label="Seu saldo neste grupo">
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 13, color: 'var(--mudo)' }}>

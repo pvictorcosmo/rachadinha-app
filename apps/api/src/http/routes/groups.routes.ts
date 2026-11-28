@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import type { CreateExpenseRequest } from '@rachadinha/shared';
 import { listActivity } from '../../application/use-cases/activity.use-cases';
 import { addComment, createExpense, deleteExpense, expenseDetail, pixToMember, recordSettlement } from '../../application/use-cases/expenses.use-cases';
-import { addPlaceholderMember, createGroup, groupDetail, home, joinGroup, joinGroupAsGuest, recoverGuestAccess, setGuestPassword, updateGroup, viewInvite } from '../../application/use-cases/groups.use-cases';
+import { addPlaceholderMember, createGroup, deleteGroup, groupDetail, home, joinGroup, joinGroupAsGuest, leaveGroup, recoverGuestAccess, setGuestPassword, updateGroup, viewInvite } from '../../application/use-cases/groups.use-cases';
 import { invalid } from '../../domain/domain-error';
 import type { ApiEnv } from '../http-context';
 import { currentUser, requireSession, setSessionCookie } from '../middleware/session';
@@ -54,6 +54,16 @@ groupRoutes.get('/groups/:groupId', async (c) => c.json(await groupDetail(c.get(
 
 groupRoutes.patch('/groups/:groupId', async (c) => {
   await updateGroup(c.get('deps'), c.get('user'), intParam(c, 'groupId'), await readBody(c, schemas.updateGroup));
+  return c.json({ ok: true });
+});
+
+groupRoutes.delete('/groups/:groupId', async (c) => {
+  await deleteGroup(c.get('deps'), c.get('user'), intParam(c, 'groupId'));
+  return c.json({ ok: true });
+});
+
+groupRoutes.post('/groups/:groupId/leave', async (c) => {
+  await leaveGroup(c.get('deps'), c.get('user'), intParam(c, 'groupId'));
   return c.json({ ok: true });
 });
 

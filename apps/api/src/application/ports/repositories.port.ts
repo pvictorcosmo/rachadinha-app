@@ -25,6 +25,8 @@ export interface GroupRepository {
   findById(id: number): Promise<Group | null>;
   findByInviteToken(token: string): Promise<Group | null>;
   update(id: number, changes: Partial<Pick<Group, 'name' | 'simplifyDebts'>>): Promise<void>;
+  deleteGroup(id: number): Promise<void>;
+  leaveGroup(groupId: number, userId: number): Promise<boolean>;
   members(groupId: number): Promise<Member[]>;
   /** Every membership of a user, newest group first. */
   membershipsOf(userId: number): Promise<Member[]>;
