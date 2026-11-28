@@ -16,6 +16,8 @@ export function GroupPage() {
   const navigate = useNavigate();
   const toast = useToast();
   const { data: group, error, loading, reload } = useData(() => api.group(groupId), [groupId]);
+  const { data: options } = useData(() => api.authOptions());
+  const botOn = !!options?.whatsappBot;
   const [filter, setFilter] = useState<Filter>('all');
   const [groupName, setGroupName] = useState('');
   const [savingName, setSavingName] = useState(false);
@@ -83,7 +85,7 @@ export function GroupPage() {
   const myTransfers = group.transfers.filter((t) => t.fromMemberId === meId || t.toMemberId === meId);
   const nameOf = (id: number) => group.members.find((m) => m.id === id)?.name ?? '';
   const firstTransfer = myTransfers[0];
-  const expenses = group.expenses.filter((e) => (filter === 'mine' ? e.payerLabel === 'Você' : filter === 'whatsapp' ? e.source === 'whatsapp' : true));
+  const expenses = group.expenses.filter((e) => (filter === 'mine' ? e.payerLabel === 'Você' : filter === 'whatsapp' && botOn ? e.source === 'whatsapp' : true));
   const byMonth = new Map<string, ExpenseListItem[]>();
   for (const e of expenses) byMonth.set(monthLabel(e.spentOn), [...(byMonth.get(monthLabel(e.spentOn)) ?? []), e]);
 
@@ -168,11 +170,16 @@ export function GroupPage() {
 
         <div className="chips" role="group" aria-label="Filtrar despesas">
           {(
-            [
-              ['all', 'Todas'],
-              ['mine', 'Pagas por mim'],
-              ['whatsapp', 'Pelo WhatsApp'],
-            ] as const
+            botOn
+              ? [
+                  ['all', 'Todas'],
+                  ['mine', 'Pagas por mim'],
+                  ['whatsapp', 'Pelo WhatsApp'],
+                ] as const
+              : [
+                  ['all', 'Todas'],
+                  ['mine', 'Pagas por mim'],
+                ] as const
           ).map(([value, label]) => (
             <button key={value} type="button" className="chip" aria-pressed={filter === value} onClick={() => setFilter(value)}>
               {label}
@@ -184,7 +191,7 @@ export function GroupPage() {
           <div className="card empty">
             Nenhuma despesa ainda.
             <br />
-            Lance a primeira aqui ou mande no WhatsApp: <b>mercado 240 todos</b>.
+            {botOn ? <>Lance a primeira aqui ou mande no WhatsApp: <b>mercado 240 todos</b>.</> : 'Lance a primeira despesa por aqui.'}
           </div>
         ) : (
           [...byMonth].map(([month, list]) => (

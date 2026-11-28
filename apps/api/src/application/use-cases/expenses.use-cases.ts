@@ -188,13 +188,18 @@ export async function addComment(deps: Dependencies, user: User, groupId: number
   return comment;
 }
 
-/** "Paguei" / "Recebi": records money that already changed hands (Pix or cash). */
+/** The debtor records a payment they have already made (Pix or cash). */
 export async function recordSettlement(deps: Dependencies, user: User, groupId: number, request: CreateSettlementRequest) {
-  const { members, me } = await loadLedger(deps, user, groupId);
+  const { members, me, transfers } = await loadLedger(deps, user, groupId);
   const ids = new Set(members.map((m) => m.id));
   if (!ids.has(request.fromMemberId) || !ids.has(request.toMemberId)) throw invalid(MESSAGES.memberNotInGroup, 'members');
   if (request.fromMemberId === request.toMemberId) throw invalid(MESSAGES.settlementSamePerson, 'samePerson');
+  if (request.fromMemberId !== me.id) throw invalid('Só você pode registrar um pagamento que fez.', 'settlementPayer');
   if (!Number.isSafeInteger(request.amountCents) || request.amountCents <= 0) throw invalid('Digite um valor maior que zero.', 'amount');
+  const currentDebt = transfers.find((transfer) => transfer.fromMemberId === me.id && transfer.toMemberId === request.toMemberId);
+  if (!currentDebt || request.amountCents > currentDebt.cents) {
+    throw invalid('Esta dívida mudou ou já foi acertada. Atualize os acertos antes de registrar o pagamento.', 'settlementNotOwed');
+  }
   const now = deps.clock.now().toISOString();
   const settlement = await deps.settlements.create({
     groupId,

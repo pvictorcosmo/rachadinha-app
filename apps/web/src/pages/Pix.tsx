@@ -4,7 +4,7 @@ import { formatBRL } from '@rachadinha/shared';
 import { api } from '../lib/api';
 import { Avatar, ErrorState, Icon, Loading, TopBar, useData, useToast } from '../ui/kit';
 
-/** Pay one person: Pix "copia e cola" with the amount filled in, then "Já paguei". */
+/** Pay one person: Pix "copia e cola" with the amount filled in, then confirm the payment. */
 export function PixPage() {
   const params = useParams();
   const groupId = Number(params.groupId);
@@ -31,6 +31,8 @@ export function PixPage() {
   }
 
   async function paid(method: 'pix' | 'cash') {
+    const methodLabel = method === 'pix' ? 'Pix' : 'dinheiro';
+    if (!confirm(`Você pagou ${formatBRL(amountCents)} para ${receiver?.name} por ${methodLabel}? Seu saldo será atualizado imediatamente.`)) return;
     setBusy(true);
     try {
       await api.settle(groupId, { fromMemberId: me, toMemberId, amountCents, method });
@@ -91,10 +93,10 @@ export function PixPage() {
       </div>
       <div className="bottom-bar">
         <button type="button" className="btn" disabled={busy} onClick={() => void paid('pix')}>
-          Já paguei
+          Confirmar que paguei
         </button>
         <button type="button" className="btn ghost" disabled={busy} onClick={() => void paid('cash')} style={{ height: 44 }}>
-          Paguei em dinheiro
+          Confirmar pagamento em dinheiro
         </button>
       </div>
     </main>

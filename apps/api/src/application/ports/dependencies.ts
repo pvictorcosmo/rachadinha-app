@@ -9,7 +9,7 @@ import type {
   SettlementRepository,
   UserRepository,
 } from './repositories.port';
-import type { ReceiptItem } from '@rachadinha/shared';
+import type { ExpenseDraftResponse, ReceiptItem } from '@rachadinha/shared';
 import type { WhatsAppGateway } from './whatsapp.port';
 
 export interface Hasher {
@@ -68,6 +68,21 @@ export interface ReceiptGateway {
   extract(bytes: Uint8Array, mimeType: string, details?: { bytes: Uint8Array; mimeType: string }[]): Promise<ReceiptItem[]>;
 }
 
+export interface AiAssistantGateway {
+  draftExpense(
+    text: string,
+    members: { id: number; name: string }[],
+    meMemberId: number,
+  ): Promise<ExpenseDraftResponse>;
+  explainBalance(facts: {
+    balanceCents: number;
+    expenseEffectCents: number;
+    paymentsMadeCents: number;
+    paymentsReceivedCents: number;
+    expenses: { description: string; spentOn: string; amountCents: number; effectCents: number }[];
+  }): Promise<string>;
+}
+
 /** Everything a use case can touch. Built in infrastructure/container.ts; replaced piece by piece in tests. */
 export interface Dependencies {
   users: UserRepository;
@@ -81,6 +96,7 @@ export interface Dependencies {
   receipts: ReceiptRepository;
   notifications: NotificationGateway;
   receiptGateway: ReceiptGateway;
+  aiAssistant: AiAssistantGateway;
   whatsapp: WhatsAppGateway;
   hasher: Hasher;
   passwords: PasswordHasher;

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { formatBRL } from '@rachadinha/shared';
 import { api } from '../lib/api';
@@ -8,6 +9,8 @@ export function GroupSettle() {
   const groupId = Number(useParams().groupId);
   const toast = useToast();
   const { data: group, error, loading, reload } = useData(() => api.group(groupId), [groupId]);
+  const [explanation, setExplanation] = useState<Awaited<ReturnType<typeof api.explainBalance>> | null>(null);
+  const [explaining, setExplaining] = useState(false);
 
   const back = `/grupos/${groupId}`;
   if (loading && !group) return <main className="screen"><TopBar title="Acertos" back={back} /><Loading /></main>;
@@ -28,14 +31,14 @@ export function GroupSettle() {
     }
   }
 
-  async function received(fromMemberId: number, cents: number) {
-    if (!confirm(`Confirmar que ${nameOf(fromMemberId)} te pagou ${formatBRL(cents)}?`)) return;
+  async function explainBalance() {
+    setExplaining(true);
     try {
-      await api.settle(groupId, { fromMemberId, toMemberId: me, amountCents: cents, method: 'pix' });
-      toast('Pagamento registrado');
-      reload();
+      setExplanation(await api.explainBalance(groupId));
     } catch (e) {
       toast((e as Error).message);
+    } finally {
+      setExplaining(false);
     }
   }
 
@@ -46,6 +49,30 @@ export function GroupSettle() {
         <h1 className="page-title" style={{ fontSize: 26 }}>
           Quem paga quem
         </h1>
+        <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <button type="button" className="btn outline" disabled={explaining} onClick={() => void explainBalance()}>
+            {explaining ? 'Analisando seu saldo…' : 'Por que meu saldo está assim?'}
+          </button>
+          {explanation && (
+            <div aria-live="polite">
+              <p style={{ margin: '2px 0 10px', fontSize: 14, lineHeight: 1.5 }}>{explanation.explanation}</p>
+              <p className="muted" style={{ margin: '0 0 10px', fontSize: 12, lineHeight: 1.45 }}>
+                Base calculada pelo app: despesas {formatBRL(explanation.totals.expenseEffectCents, { signed: true })}; pagamentos feitos {formatBRL(explanation.totals.paymentsMadeCents)}; pagamentos recebidos {formatBRL(explanation.totals.paymentsReceivedCents)}. A IA não verifica transferências bancárias.
+              </p>
+              {explanation.expenses.length > 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <b style={{ fontSize: 13 }}>Despesas que afetam seu saldo</b>
+                  {explanation.expenses.map((expense) => (
+                    <Link key={expense.id} to={`/grupos/${groupId}/despesas/${expense.id}`} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13 }}>
+                      <span>{expense.description} · {new Date(`${expense.spentOn}T12:00:00`).toLocaleDateString('pt-BR')}</span>
+                      <b className={expense.effectCents > 0 ? 'pos' : 'neg'}>{formatBRL(expense.effectCents, { signed: true })}</b>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
         {group.transfers.length === 0 ? (
           <div className="card empty">Tudo certo por aqui. Ninguém deve nada.</div>
         ) : (
@@ -64,11 +91,6 @@ export function GroupSettle() {
                 <Link to={`/grupos/${groupId}/pagar/${t.toMemberId}?valor=${t.cents}`} className="btn lime small" style={{ width: '100%', marginTop: 12 }}>
                   Pagar com Pix
                 </Link>
-              )}
-              {t.toMemberId === me && (
-                <button type="button" className="btn outline small" style={{ width: '100%', marginTop: 12 }} onClick={() => void received(t.fromMemberId, t.cents)}>
-                  Já recebi
-                </button>
               )}
             </div>
           ))

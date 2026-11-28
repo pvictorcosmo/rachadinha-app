@@ -47,17 +47,6 @@ export function Settle() {
     }
   }
 
-  async function received(item: Item) {
-    if (!confirm(`Confirmar que ${item.otherName} te pagou ${formatBRL(item.cents)}?`)) return;
-    try {
-      await api.settle(item.group.id, { fromMemberId: item.otherId, toMemberId: item.group.meMemberId, amountCents: item.cents, method: 'pix' });
-      toast('Pagamento registrado');
-      reload();
-    } catch (e) {
-      toast((e as Error).message);
-    }
-  }
-
   const out = data?.filter((i) => i.iPay) ?? [];
   const inn = data?.filter((i) => !i.iPay) ?? [];
   const list = tab === 'out' ? out : inn;
@@ -108,14 +97,9 @@ export function Settle() {
                     </Link>
                   </>
                 ) : (
-                  <>
-                    <button type="button" className="btn small" style={{ flex: 1.3 }} disabled={sendingReminder === `${item.group.id}:${item.otherId}`} onClick={() => void remind(item)}>
-                      {sendingReminder === `${item.group.id}:${item.otherId}` ? 'Enviando…' : 'Mandar lembrete'}
-                    </button>
-                    <button type="button" className="btn outline small" style={{ flex: 1 }} onClick={() => void received(item)}>
-                      Já recebi
-                    </button>
-                  </>
+                  <button type="button" className="btn outline small" style={{ flex: 1 }} disabled={sendingReminder === `${item.group.id}:${item.otherId}`} onClick={() => void remind(item)}>
+                    {sendingReminder === `${item.group.id}:${item.otherId}` ? 'Enviando…' : 'Mandar lembrete'}
+                  </button>
                 )}
               </div>
             </div>

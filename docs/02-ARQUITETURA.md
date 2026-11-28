@@ -44,9 +44,10 @@ com `packages/shared`. É isso que faz "todo o grupo" acompanhar quem entra depo
 | `POST /groups`, `GET/PATCH /groups/:id`, `POST /groups/:id/members` | Grupos |
 | `GET /invites/:token`, `POST /invites/:token/join` | Convite e "Quem é você?" |
 | `POST /groups/:id/expenses`, `GET/PATCH/DELETE /groups/:id/expenses/:eid`, `POST …/comments` | Despesas; edição atualiza pagadores e divisão e registra o efeito incremental na Atividade |
+| `POST /groups/:id/expenses/draft`, `POST /groups/:id/balance/explanation` | Workers AI interpreta texto para preencher um rascunho e explica fatos de saldo já calculados pelo servidor; a pessoa revisa antes de salvar |
 | `POST /groups/:id/reminders`, `/notifications/*` | Lembretes por Resend e Web Push; assinaturas push são individuais por usuário/dispositivo |
 | `POST /groups/:id/receipts/extract`, `GET …/receipts/:rid/image`, `DELETE /groups/:id/receipts/:rid` | Foto privada no R2; Workers AI sugere itens e a pessoa revisa antes de criar despesas separadas |
-| `POST /groups/:id/settlements`, `GET /groups/:id/pix?to=&amount=` | Pagamentos e Pix copia e cola |
+| `POST /groups/:id/settlements`, `GET /groups/:id/pix?to=&amount=` | Quem deve registra o próprio pagamento; a API valida a dívida atual antes de atualizar o saldo. Pix copia e cola |
 | `GET/POST /whatsapp/webhook` | Bot (ver `04-WHATSAPP.md`) |
 
 ## Segurança
@@ -58,6 +59,7 @@ com `packages/shared`. É isso que faz "todo o grupo" acompanhar quem entra depo
 - Webhook: assinatura `X-Hub-Signature-256` conferida com `WHATSAPP_APP_SECRET` em tempo constante; mensagens repetidas ignoradas.
 - Chave Pix de uma pessoa só aparece para quem está no mesmo grupo e precisa pagar a ela.
 - Recibos ficam privados no R2 e só são servidos a membros do grupo; a imagem vai ao Workers AI para extração, mas itens e valores só entram no livro depois da confirmação do usuário.
+- Rascunhos por texto e explicações de saldo usam Workers AI somente após ação explícita de um membro autenticado. IDs de membros são limitados ao grupo; valores do saldo e efeitos dos lançamentos são calculados pela API, e sugestões da IA não alteram o livro sem confirmação.
 
 ## Integrações de produção
 

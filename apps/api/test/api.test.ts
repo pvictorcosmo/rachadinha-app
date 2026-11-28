@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { GroupDetail, HomeResponse, InviteView } from '@rachadinha/shared';
-import type { NotificationGateway, ReceiptGateway } from '../src/application/ports/dependencies';
+import type { AiAssistantGateway, NotificationGateway, ReceiptGateway } from '../src/application/ports/dependencies';
 import { createHarness, type Harness } from './harness';
 
 const VICTOR = '5585988124410';
@@ -336,10 +336,24 @@ describe('expenses, payments and Pix', () => {
     expect(pix.data.copyPaste).toContain('0116victor@email.com');
     expect(pix.data.copyPaste).toContain('54071000.00');
 
-    await h.call(`/groups/${group.id}/settlements`, {
+    const creditorCannotRecordPayment = await h.call(`/groups/${group.id}/settlements`, {
+      cookie: victor,
+      json: { fromMemberId: group.byName['Ana Lima'], toMemberId: group.byName.me, amountCents: 100000, method: 'pix' },
+    });
+    expect(creditorCannotRecordPayment.status).toBe(400);
+    expect(creditorCannotRecordPayment.data.code).toBe('settlementPayer');
+
+    const paid = await h.call(`/groups/${group.id}/settlements`, {
       cookie: ana,
       json: { fromMemberId: group.byName['Ana Lima'], toMemberId: group.byName.me, amountCents: 100000, method: 'pix' },
     });
+    expect(paid.status).toBe(201);
+    const duplicate = await h.call(`/groups/${group.id}/settlements`, {
+      cookie: ana,
+      json: { fromMemberId: group.byName['Ana Lima'], toMemberId: group.byName.me, amountCents: 100000, method: 'pix' },
+    });
+    expect(duplicate.status).toBe(400);
+    expect(duplicate.data.code).toBe('settlementNotOwed');
     detail = (await h.call<GroupDetail>(`/groups/${group.id}`, { cookie: ana })).data;
     expect(detail.myBalanceCents).toBe(0);
     expect(detail.transfers).toEqual([]);
@@ -348,6 +362,77 @@ describe('expenses, payments and Pix', () => {
     expect(home.totals).toEqual({ netCents: 0, owedToMeCents: 0, iOweCents: 0 });
     const activity = (await h.call<any[]>('/activity', { cookie: victor })).data;
     expect(activity[0]).toMatchObject({ kind: 'settlement_added', actorName: 'Ana Lima', myEffectCents: -100000 });
+  });
+
+  it('creates AI expense drafts and explains the balance from verified ledger facts', async () => {
+    let receivedDraftContext: { text: string; members: { id: number; name: string }[]; meMemberId: number } | undefined;
+    let receivedBalanceFacts: Parameters<AiAssistantGateway['explainBalance']>[0] | undefined;
+    const aiAssistant: AiAssistantGateway = {
+      draftExpense: async (text, members, meMemberId) => {
+        receivedDraftContext = { text, members, meMemberId };
+        const ana = members.find((member) => member.name === 'Ana Lima');
+        return {
+          description: 'Mercado',
+          amountCents: 8600,
+          category: 'mercado',
+          payerMemberIds: [meMemberId],
+          participantMemberIds: [meMemberId, ana!.id],
+          everyone: false,
+          confidence: 0.94,
+          note: null,
+        };
+      },
+      explainBalance: async (facts) => {
+        receivedBalanceFacts = facts;
+        return 'Você pagou mais do que sua parte nas despesas listadas; por isso tem a receber.';
+      },
+    };
+    h = createHarness({ aiAssistant });
+    const victor = await h.login(VICTOR, 'Victor Cosmo');
+    const group = await groupWith(victor, ['Ana Lima']);
+
+    const draft = await h.call(`/groups/${group.id}/expenses/draft`, {
+      cookie: victor,
+      json: { text: 'paguei 86 no mercado, divide comigo e Ana' },
+    });
+    expect(draft.status).toBe(200);
+    expect(draft.data).toMatchObject({
+      description: 'Mercado',
+      amountCents: 8600,
+      category: 'mercado',
+      participantMemberIds: [group.byName.me, group.byName['Ana Lima']],
+      everyone: false,
+    });
+    expect(receivedDraftContext).toMatchObject({
+      text: 'paguei 86 no mercado, divide comigo e Ana',
+      meMemberId: group.byName.me,
+    });
+
+    await h.call(`/groups/${group.id}/expenses`, {
+      cookie: victor,
+      json: {
+        description: 'Mercado',
+        amountCents: 8600,
+        splitMode: 'equal',
+        everyone: false,
+        payers: [{ memberId: group.byName.me, cents: 8600 }],
+        participants: [{ memberId: group.byName.me, value: 1 }, { memberId: group.byName['Ana Lima'], value: 1 }],
+      },
+    });
+    const explanation = await h.call(`/groups/${group.id}/balance/explanation`, { cookie: victor, json: {} });
+    expect(explanation.status).toBe(200);
+    expect(explanation.data).toMatchObject({
+      balanceCents: 4300,
+      explanation: 'Você pagou mais do que sua parte nas despesas listadas; por isso tem a receber.',
+      totals: { expenseEffectCents: 4300, paymentsMadeCents: 0, paymentsReceivedCents: 0 },
+      expenses: [{ description: 'Mercado', amountCents: 8600, effectCents: 4300 }],
+    });
+    expect(receivedBalanceFacts).toMatchObject({
+      balanceCents: 4300,
+      expenseEffectCents: 4300,
+      paymentsMadeCents: 0,
+      paymentsReceivedCents: 0,
+    });
   });
 
   it('shows the detail with comments and lets a member delete', async () => {

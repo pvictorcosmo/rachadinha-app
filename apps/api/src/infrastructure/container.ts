@@ -12,6 +12,7 @@ import { RecordingWhatsAppGateway } from './whatsapp/recording-whatsapp.gateway'
 import { SqlNotificationRepository, SqlReceiptRepository } from './database/sql-notifications.repository';
 import { CloudflareNotificationGateway } from './notifications/cloudflare-notification.gateway';
 import { CloudflareReceiptGateway } from './receipts/cloudflare-receipt.gateway';
+import { CloudflareAiAssistantGateway } from './ai/cloudflare-ai-assistant.gateway';
 
 /**
  * Cloudflare bindings and secrets (see wrangler.toml).
@@ -92,6 +93,7 @@ export function createDependencies(env: CloudflareEnv): Dependencies {
       subject: env.VAPID_SUBJECT ?? 'mailto:suporte@rachadinha.app',
     }),
     receiptGateway: new CloudflareReceiptGateway(env.RECEIPTS, env.AI),
+    aiAssistant: new CloudflareAiAssistantGateway(env.AI),
     whatsapp: whatsappGateway(env),
     hasher: new WebCryptoHasher(),
     passwords: new Pbkdf2PasswordHasher(),

@@ -54,6 +54,8 @@ export const schemas = {
   reminder: z.object({ targetMemberId: id }),
   comment: z.object({ body: z.string().max(500) }),
   settlement: z.object({ fromMemberId: id, toMemberId: id, amountCents: cents, method: z.enum(['pix', 'cash']) }),
+  expenseAssistant: z.object({ text: z.string().trim().min(1).max(500) }),
+  balanceExplanation: z.object({}),
 };
 
 /** Parses a JSON body with a schema; any problem becomes a friendly 400. */

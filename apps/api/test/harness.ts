@@ -1,5 +1,5 @@
 import { createLocalEnv, signWebhook, webhookPayload } from '../../../tools/local-runtime/local-env';
-import type { GoogleOAuth, NotificationGateway, ReceiptGateway } from '../src/application/ports/dependencies';
+import type { AiAssistantGateway, GoogleOAuth, NotificationGateway, ReceiptGateway } from '../src/application/ports/dependencies';
 import { createApi } from '../src/http/app';
 import { Pbkdf2PasswordHasher } from '../src/infrastructure/crypto/pbkdf2-password-hasher';
 import { createDependencies } from '../src/infrastructure/container';
@@ -13,6 +13,7 @@ export function createHarness(options: {
   google?: GoogleOAuth;
   notifications?: NotificationGateway;
   receiptGateway?: ReceiptGateway;
+  aiAssistant?: AiAssistantGateway;
   vars?: Partial<import('../src/infrastructure/container').CloudflareEnv>;
 } = {}) {
   const { env, database } = createLocalEnv({ vars: options.vars });
@@ -24,6 +25,7 @@ export function createHarness(options: {
     ...createDependencies({ ...bindings, FIXED_NOW: now }),
     ...(options.notifications ? { notifications: options.notifications } : {}),
     ...(options.receiptGateway ? { receiptGateway: options.receiptGateway } : {}),
+    ...(options.aiAssistant ? { aiAssistant: options.aiAssistant } : {}),
     whatsapp,
     passwords,
     google: options.google ?? null,

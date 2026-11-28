@@ -188,6 +188,28 @@ export interface ReceiptExtractionResponse {
   items: ReceiptItem[];
 }
 
+export interface ExpenseDraftResponse {
+  description: string;
+  amountCents: number | null;
+  category: string;
+  payerMemberIds: number[];
+  participantMemberIds: number[] | null;
+  everyone: boolean;
+  confidence: number;
+  note: string | null;
+}
+
+export interface BalanceExplanationResponse {
+  balanceCents: number;
+  explanation: string;
+  expenses: { id: number; description: string; spentOn: string; amountCents: number; effectCents: number }[];
+  totals: {
+    expenseEffectCents: number;
+    paymentsMadeCents: number;
+    paymentsReceivedCents: number;
+  };
+}
+
 export interface ReminderResponse {
   emailSent: boolean;
   pushSent: number;

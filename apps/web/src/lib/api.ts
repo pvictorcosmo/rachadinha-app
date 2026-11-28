@@ -2,8 +2,10 @@ import type {
   ActivityItem,
   AuthOptions,
   AuthResponse,
+  BalanceExplanationResponse,
   CreateExpenseRequest,
   CreateSettlementRequest,
+  ExpenseDraftResponse,
   ExpenseDetail,
   GroupDetail,
   HomeResponse,
@@ -78,6 +80,8 @@ export const api = {
   addMember: (id: number, name: string) => request<{ id: number }>(`/groups/${id}/members`, { json: { name } }),
 
   createExpense: (groupId: number, body: CreateExpenseRequest) => request<{ id: number }>(`/groups/${groupId}/expenses`, { json: body }),
+  draftExpense: (groupId: number, text: string) => request<ExpenseDraftResponse>(`/groups/${groupId}/expenses/draft`, { json: { text } }),
+  explainBalance: (groupId: number) => request<BalanceExplanationResponse>(`/groups/${groupId}/balance/explanation`, { json: {} }),
   expense: (groupId: number, expenseId: number) => request<ExpenseDetail>(`/groups/${groupId}/expenses/${expenseId}`),
   updateExpense: (groupId: number, expenseId: number, body: CreateExpenseRequest) =>
     request(`/groups/${groupId}/expenses/${expenseId}`, { method: 'PATCH', json: body }),

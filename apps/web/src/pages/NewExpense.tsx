@@ -92,6 +92,10 @@ function ExpenseForm({ group, existing }: { group: GroupDetail; existing?: Expen
   ])));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [aiText, setAiText] = useState('');
+  const [aiNote, setAiNote] = useState('');
+  const [aiConfidence, setAiConfidence] = useState<number | null>(null);
+  const [aiBusy, setAiBusy] = useState(false);
 
   const amountCents = parseAmountToCents(amountText) ?? 0;
 
@@ -162,6 +166,49 @@ function ExpenseForm({ group, existing }: { group: GroupDetail; existing?: Expen
     }
   }
 
+  async function interpretExpense() {
+    setAiBusy(true);
+    setAiNote('');
+    setAiConfidence(null);
+    setError('');
+    try {
+      const draft = await api.draftExpense(group.id, aiText);
+      if (draft.description) setDescription(draft.description);
+      if (draft.amountCents !== null) setAmountText(amountInput(draft.amountCents));
+      setCategory(draft.category);
+      if (draft.payerMemberIds.length === 1) {
+        setPayerId(draft.payerMemberIds[0]);
+      } else if (draft.payerMemberIds.length > 1) {
+        setPayerId('many');
+        setPayerAmounts(Object.fromEntries(group.members.map((member) => [member.id, ''])));
+        setAiNote(draft.note ?? 'A IA identificou mais de uma pessoa que pagou. Confira e informe quanto cada uma pagou.');
+      } else {
+        setPayerId('many');
+        setPayerAmounts(Object.fromEntries(group.members.map((member) => [member.id, ''])));
+        setAiNote(draft.note ?? 'Não consegui identificar quem pagou. Informe os valores de cada pessoa.');
+      }
+      if (draft.everyone) {
+        setEveryone(true);
+        setMode('equal');
+        setIncluded(new Set(group.members.map((member) => member.id)));
+      } else if (draft.participantMemberIds !== null) {
+        setEveryone(false);
+        setMode('equal');
+        setIncluded(new Set(draft.participantMemberIds));
+      } else if (draft.note) {
+        setEveryone(false);
+        setMode('equal');
+        setIncluded(new Set());
+      }
+      if (draft.note) setAiNote(draft.note);
+      setAiConfidence(draft.confidence);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
   const word = MODES.find((m) => m.mode === mode)!.word;
   const payerLabel = payerId === 'many'
     ? 'várias pessoas'
@@ -172,10 +219,30 @@ function ExpenseForm({ group, existing }: { group: GroupDetail; existing?: Expen
     <main className="screen">
       <TopBar title={existing ? 'Editar despesa' : 'Nova despesa'} back={existing ? `/grupos/${group.id}/despesas/${existing.id}` : `/grupos/${group.id}`} />
       {!existing && (
-        <div style={{ padding: '12px 20px 0' }}>
+        <div style={{ padding: '12px 20px 0', display: 'flex', flexDirection: 'column', gap: 10 }}>
           <Link className="btn outline" to={`/grupos/${group.id}/recibos/importar`}>
             <Icon name="camera" size={18} /> Ler foto de recibo com IA
           </Link>
+          <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <label className="field">
+              Descreva a despesa do seu jeito
+              <textarea
+                className="input"
+                value={aiText}
+                onChange={(event) => setAiText(event.target.value)}
+                placeholder="Ex.: paguei 86 no mercado, divide comigo e Ana"
+                maxLength={500}
+                rows={2}
+                style={{ height: 'auto', minHeight: 76, padding: '12px 14px', resize: 'vertical' }}
+              />
+            </label>
+            <button type="button" className="btn outline" disabled={!aiText.trim() || aiBusy} onClick={() => void interpretExpense()}>
+              {aiBusy ? 'Interpretando…' : 'Preencher rascunho com IA'}
+            </button>
+            {aiNote && <span className="muted" role="status" style={{ fontSize: 13 }}>{aiNote}</span>}
+            {aiConfidence !== null && aiConfidence < 0.65 && <span className="error-text" role="status">Confira os campos com atenção: a interpretação pode estar imprecisa.</span>}
+            <span className="muted" style={{ fontSize: 12 }}>A IA só preenche o formulário. Revise tudo antes de salvar.</span>
+          </section>
         </div>
       )}
       <form className="content" onSubmit={submit} id="expense-form">

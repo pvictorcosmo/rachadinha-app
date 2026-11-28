@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import type { CreateExpenseRequest } from '@rachadinha/shared';
 import { listActivity } from '../../application/use-cases/activity.use-cases';
+import { draftExpenseFromText, explainMemberBalance } from '../../application/use-cases/ai-assistant.use-cases';
 import { addComment, createExpense, deleteExpense, expenseDetail, pixToMember, recordSettlement, updateExpense } from '../../application/use-cases/expenses.use-cases';
 import { sendReminder } from '../../application/use-cases/notifications.use-cases';
 import { deleteReceipt, extractReceipt, receiptImage } from '../../application/use-cases/receipts.use-cases';
@@ -79,6 +80,16 @@ groupRoutes.post('/groups/:groupId/expenses', async (c) => {
   const body = (await readBody(c, schemas.createExpense)) as CreateExpenseRequest;
   const { expense } = await createExpense(c.get('deps'), c.get('user'), intParam(c, 'groupId'), body);
   return c.json({ id: expense.id }, 201);
+});
+
+groupRoutes.post('/groups/:groupId/expenses/draft', async (c) => {
+  const { text } = await readBody(c, schemas.expenseAssistant);
+  return c.json(await draftExpenseFromText(c.get('deps'), c.get('user'), intParam(c, 'groupId'), text));
+});
+
+groupRoutes.post('/groups/:groupId/balance/explanation', async (c) => {
+  await readBody(c, schemas.balanceExplanation);
+  return c.json(await explainMemberBalance(c.get('deps'), c.get('user'), intParam(c, 'groupId')));
 });
 
 groupRoutes.get('/groups/:groupId/expenses/:expenseId', async (c) =>
