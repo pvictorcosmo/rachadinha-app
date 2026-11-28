@@ -79,7 +79,7 @@ export function GroupSettle() {
           group.transfers.map((t, i) => (
             <div key={i} className="card">
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <Avatar name={nameOf(t.fromMemberId === me ? t.toMemberId : t.fromMemberId)} />
+                <Avatar name={nameOf(t.fromMemberId === me ? t.toMemberId : t.fromMemberId)} of={group.members.find((m) => m.id === (t.fromMemberId === me ? t.toMemberId : t.fromMemberId))} />
                 <span style={{ flex: 1, fontSize: 15 }}>
                   <b>{nameOf(t.fromMemberId)}</b> paga <b>{nameOf(t.toMemberId)}</b>
                 </span>
@@ -114,7 +114,7 @@ export function GroupSettle() {
         <div className="card flush">
           {group.members.map((m) => (
             <div key={m.id} className="row">
-              <Avatar name={m.name} size="sm" me={m.isMe} />
+              <Avatar name={m.name} size="sm" me={m.isMe} of={m} />
               <span className="grow title" style={{ fontSize: 15 }}>
                 {m.isMe ? 'Você' : m.name}
                 {!m.hasAccount && <span className="sub"> · ainda sem conta</span>}

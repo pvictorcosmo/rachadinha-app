@@ -50,7 +50,7 @@ export function PixPage() {
       <div className="content">
         <div style={{ textAlign: 'center', padding: '6px 0 2px' }}>
           <span style={{ display: 'inline-flex' }}>
-            <Avatar name={receiver?.name ?? ''} />
+            <Avatar name={receiver?.name ?? ''} of={receiver} />
           </span>
           <div style={{ fontSize: 15, color: 'var(--mudo)', marginTop: 10 }}>Você paga {receiver?.name}</div>
           <div className="big-number" style={{ fontSize: 48 }}>

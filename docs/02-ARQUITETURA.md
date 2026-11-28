@@ -42,6 +42,7 @@ com `packages/shared`. É isso que faz "todo o grupo" acompanhar quem entra depo
 | `GET /auth/options`, `POST /auth/signup`, `POST /auth/login`, `POST /auth/logout`, `POST /auth/password` | Conta e login |
 | `GET /auth/google`, `GET /auth/google/callback` | Entrar com Google (quando configurado) |
 | `GET/PATCH /me` | Perfil, chave Pix e celular do bot |
+| `PUT/DELETE /me/photo`, `PUT/DELETE /groups/:id/photo`, `GET /photos/:token` | Fotos de pessoas e grupos. O emoji vai em `PATCH /me` (`avatarEmoji`) e `PATCH /groups/:id` (`emoji`) |
 | `GET /home`, `GET /activity` | Início (saldos por grupo e por pessoa) e atividade |
 | `POST /groups`, `GET/PATCH /groups/:id`, `POST /groups/:id/members` | Grupos |
 | `GET /invites/:token`, `POST /invites/:token/join` | Convite e "Quem é você?" |
@@ -59,6 +60,7 @@ com `packages/shared`. É isso que faz "todo o grupo" acompanhar quem entra depo
 - Sessão: cookie `rch_session` HttpOnly, Secure, SameSite=Lax, 60 dias, assinado com `SESSION_SECRET` ou, sem ele, com uma chave aleatória que o app cria uma vez e guarda em `app_settings`.
 - Grupos só aparecem para quem faz parte (fora do grupo responde 404, como se não existisse).
 - Webhook: assinatura `X-Hub-Signature-256` conferida com `WHATSAPP_APP_SECRET` em tempo constante; mensagens repetidas ignoradas.
+- Fotos: o navegador corta em quadrado de 320 px (WebP ou JPEG) antes de enviar; a API aceita até 300 KB e confere os primeiros bytes (só JPEG e WebP, nada de SVG). Ficam em D1 (`photos`, base64) com um token aleatório que muda a cada troca, então o endereço pode ficar em cache por um ano. São públicas para quem tem o endereço, como os nomes na página de convite.
 - Chave Pix de uma pessoa só aparece para quem está no mesmo grupo e precisa pagar a ela.
 - Recibos ficam privados no R2 e só são servidos a membros do grupo; a imagem vai ao Workers AI para extração, mas itens e valores só entram no livro depois da confirmação do usuário.
 - Rascunhos por texto e explicações de saldo usam Workers AI somente após ação explícita de um membro autenticado. IDs de membros são limitados ao grupo; valores do saldo e efeitos dos lançamentos são calculados pela API, e sugestões da IA não alteram o livro sem confirmação.

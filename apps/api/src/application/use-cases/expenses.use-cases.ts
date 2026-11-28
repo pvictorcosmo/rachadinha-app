@@ -14,6 +14,7 @@ import type { Expense, Member, User } from '../../domain/entities';
 import { MESSAGES } from '../../domain/messages';
 import type { Dependencies } from '../ports/dependencies';
 import { effectsMap, loadLedger, sharesOf } from './ledger.service';
+import { photoUrl } from '@rachadinha/shared';
 
 const today = (deps: Dependencies) => deps.clock.now().toISOString().slice(0, 10);
 
@@ -153,8 +154,14 @@ export async function expenseDetail(deps: Dependencies, user: User, groupId: num
   if (!expense || expense.groupId !== groupId || expense.deletedAt) throw notFound(MESSAGES.expenseNotFound, 'expense');
   const nameOf = (id: number) => (id === me.id ? 'Você' : (members.find((m) => m.id === id)?.name ?? '—'));
   const valueOf = (id: number) => (expense.everyone ? 1 : (expense.participants.find((p) => p.memberId === id)?.value ?? 0));
+  const avatars: ExpenseDetail['avatars'] = {};
+  for (const m of members) {
+    const memberUser = m.userId === null ? null : m.userId === user.id ? user : await deps.users.findById(m.userId);
+    if (memberUser && (memberUser.avatarPhoto || memberUser.avatarEmoji)) avatars[m.id] = { avatarUrl: photoUrl(memberUser.avatarPhoto), avatarEmoji: memberUser.avatarEmoji };
+  }
   return {
     id: expense.id,
+    avatars,
     groupId,
     description: expense.description,
     amountCents: expense.amountCents,

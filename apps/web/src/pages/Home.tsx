@@ -18,7 +18,7 @@ export function Home() {
   return (
     <main className="screen">
       <header style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '16px 20px 10px' }}>
-        <Avatar name={user?.name ?? ''} me />
+        <Avatar name={user?.name ?? ''} me of={user} />
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: 13, color: 'var(--mudo)' }}>{greeting()}</div>
           <div style={{ fontWeight: 700, fontSize: 17 }}>{firstName(user?.name ?? '')}</div>
@@ -70,7 +70,7 @@ export function Home() {
               <div className="card flush">
                 {data.groups.map((g) => (
                   <Link key={g.id} to={`/grupos/${g.id}`} className="row">
-                    <Avatar name={g.name} square />
+                    <Avatar name={g.name} square photo={g.imageUrl} emoji={g.emoji} />
                     <span className="grow">
                       <span className="title">{g.name}</span>
                       <span className="sub">{g.memberCount} pessoas</span>
@@ -104,7 +104,7 @@ export function Home() {
             <div className="card flush">
               {data.friends.map((f) => (
                 <div key={f.key} className="row">
-                  <Avatar name={f.name} />
+                  <Avatar name={f.name} of={f} />
                   <span className="grow">
                     <span className="title">{f.name}</span>
                     <span className="sub">

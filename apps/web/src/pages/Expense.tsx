@@ -93,7 +93,7 @@ export function ExpensePage() {
         <section className="card flush">
           {e.payers.map((p) => (
             <div key={p.memberId} className="row">
-              <Avatar name={p.name} size="sm" me={p.name === 'Você'} />
+              <Avatar name={p.name} size="sm" me={p.name === 'Você'} of={e.avatars[p.memberId]} />
               <span className="grow" style={{ fontSize: 15 }}>
                 <b>{p.name}</b> {p.name === 'Você' ? 'pagou' : 'pagou'} {formatBRL(p.cents)}
               </span>
@@ -127,7 +127,7 @@ export function ExpensePage() {
         {e.comments.length === 0 && <p className="muted" style={{ margin: '0 4px', fontSize: 14 }}>Nenhum comentário ainda.</p>}
         {e.comments.map((c) => (
           <div key={c.id} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', justifyContent: c.name === 'Você' ? 'flex-end' : 'flex-start' }}>
-            {c.name !== 'Você' && <Avatar name={c.name} size="sm" />}
+            {c.name !== 'Você' && <Avatar name={c.name} size="sm" of={e.avatars[c.memberId]} />}
             <div className={`bubble ${c.name === 'Você' ? 'mine' : ''}`}>
               {c.body}
               <div style={{ fontSize: 12, opacity: 0.7, marginTop: 3 }}>

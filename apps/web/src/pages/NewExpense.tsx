@@ -25,7 +25,7 @@ export function PickGroupForExpense() {
           <div className="card flush">
             {data.groups.map((g) => (
               <Link key={g.id} to={`/grupos/${g.id}/nova-despesa`} className="row">
-                <Avatar name={g.name} square />
+                <Avatar name={g.name} square photo={g.imageUrl} emoji={g.emoji} />
                 <span className="grow">
                   <span className="title">{g.name}</span>
                   <span className="sub">{g.memberCount} pessoas</span>
@@ -380,7 +380,7 @@ function ExpenseForm({ group, existing }: { group: GroupDetail; existing?: Expen
           <div className="card flush" aria-label="Quanto cada um pagou">
             {group.members.map((m) => (
               <label key={m.id} className="row">
-                <Avatar name={m.name} size="sm" me={m.isMe} />
+                <Avatar name={m.name} size="sm" me={m.isMe} of={m} />
                 <span className="grow title" style={{ fontSize: 15 }}>
                   {m.isMe ? 'Você' : m.name} pagou
                 </span>
@@ -436,7 +436,7 @@ function ExpenseForm({ group, existing }: { group: GroupDetail; existing?: Expen
                   }}
                   style={{ width: 24, height: 24, accentColor: 'var(--primaria)' }}
                 />
-                <Avatar name={m.name} size="sm" me={m.isMe} />
+                <Avatar name={m.name} size="sm" me={m.isMe} of={m} />
                 <span className="grow title" style={{ fontSize: 15 }}>
                   {m.isMe ? 'Você' : m.name}
                 </span>

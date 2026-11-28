@@ -277,7 +277,7 @@ function ReceiptReview({ group }: { group: GroupDetail }) {
                           : item.memberIds.filter((id) => id !== member.id),
                       })}
                     />
-                    <Avatar name={member.name} size="sm" me={member.isMe} />
+                    <Avatar name={member.name} size="sm" me={member.isMe} of={member} />
                     <span>{member.isMe ? 'Você' : member.name}</span>
                   </label>
                 ))}

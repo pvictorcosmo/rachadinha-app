@@ -4,6 +4,7 @@ import type {
   ExpenseRepository,
   GroupRepository,
   LoginAttemptRepository,
+  PhotoRepository,
   PushSubscriptionRepository,
   ReceiptRepository,
   SettlementRepository,
@@ -94,6 +95,7 @@ export interface Dependencies {
   botState: BotStateRepository;
   pushSubscriptions: PushSubscriptionRepository;
   receipts: ReceiptRepository;
+  photos: PhotoRepository;
   notifications: NotificationGateway;
   receiptGateway: ReceiptGateway;
   aiAssistant: AiAssistantGateway;

@@ -9,8 +9,8 @@ export interface UserRepository {
   findGuestByGroupAndPasswordHash(groupId: number, passwordHash: string): Promise<User | null>;
   /** Matches any of the given phone forms (with or without the extra 9). Used by the WhatsApp bot. */
   findByPhones(phones: string[]): Promise<User | null>;
-  create(user: Omit<User, 'id'>): Promise<User>;
-  update(id: number, changes: Partial<Pick<User, 'name' | 'email' | 'pixKey' | 'pixKeyType' | 'phone' | 'passwordHash' | 'googleSub' | 'guestGroupId' | 'guestPasswordHash'>>): Promise<User>;
+  create(user: Omit<User, 'id' | 'avatarPhoto' | 'avatarEmoji'>): Promise<User>;
+  update(id: number, changes: Partial<Pick<User, 'name' | 'email' | 'pixKey' | 'pixKeyType' | 'phone' | 'passwordHash' | 'googleSub' | 'guestGroupId' | 'guestPasswordHash' | 'avatarPhoto' | 'avatarEmoji'>>): Promise<User>;
   deleteGuest(id: number): Promise<void>;
 }
 
@@ -24,7 +24,7 @@ export interface GroupRepository {
   create(group: Omit<Group, 'id'>, members: Omit<Member, 'id' | 'groupId'>[]): Promise<Group>;
   findById(id: number): Promise<Group | null>;
   findByInviteToken(token: string): Promise<Group | null>;
-  update(id: number, changes: Partial<Pick<Group, 'name' | 'simplifyDebts'>>): Promise<void>;
+  update(id: number, changes: Partial<Pick<Group, 'name' | 'simplifyDebts' | 'photo' | 'emoji'>>): Promise<void>;
   deleteGroup(id: number): Promise<void>;
   leaveGroup(groupId: number, userId: number): Promise<boolean>;
   members(groupId: number): Promise<Member[]>;
@@ -33,6 +33,18 @@ export interface GroupRepository {
   addMember(member: Omit<Member, 'id'>): Promise<Member>;
   /** Links a name without account to a user. False if someone claimed it first. */
   claimMember(memberId: number, userId: number): Promise<boolean>;
+}
+
+export interface StoredPhoto {
+  mimeType: string;
+  /** Base64. */
+  data: string;
+}
+
+export interface PhotoRepository {
+  save(token: string, photo: StoredPhoto, createdAt: string): Promise<void>;
+  find(token: string): Promise<StoredPhoto | null>;
+  delete(token: string): Promise<void>;
 }
 
 export interface ExpenseRepository {

@@ -5,3 +5,4 @@ export * from './money';
 export * from './pix';
 export * from './split';
 export * from './text';
+export * from './avatar';

@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { formatBRL, type ExpenseListItem } from '@rachadinha/shared';
+import { formatBRL, GROUP_EMOJIS, type ExpenseListItem } from '@rachadinha/shared';
 import { api } from '../lib/api';
 import { Avatar, ErrorState, Icon, Loading, shortDate, TopBar, useData, useToast } from '../ui/kit';
+import { AvatarPicker } from '../ui/AvatarPicker';
 
 type Filter = 'all' | 'mine' | 'whatsapp';
 
@@ -100,14 +101,17 @@ export function GroupPage() {
         }
       />
       <div style={{ padding: '4px 20px 0' }}>
-        <h1 className="page-title" style={{ fontSize: 28 }}>
-          {group.name}
-        </h1>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <Avatar name={group.name} square photo={group.imageUrl} emoji={group.emoji} />
+          <h1 className="page-title" style={{ fontSize: 28, minWidth: 0 }}>
+            {group.name}
+          </h1>
+        </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
           <span style={{ display: 'flex' }} aria-hidden="true">
             {group.members.slice(0, 5).map((m, i) => (
               <span key={m.id} style={{ marginLeft: i ? -8 : 0, border: '2px solid var(--sereno)', borderRadius: '50%', display: 'flex' }}>
-                <Avatar name={m.name} size="sm" me={m.isMe} />
+                <Avatar name={m.name} size="sm" me={m.isMe} of={m} />
               </span>
             ))}
           </span>
@@ -121,6 +125,29 @@ export function GroupPage() {
       <div className="content">
         <details className="card">
           <summary style={{ cursor: 'pointer', fontWeight: 700 }}>Configurações do grupo</summary>
+          <div style={{ margin: '14px -16px 0' }}>
+            <AvatarPicker
+              title="Foto do grupo"
+              hint="Qualquer pessoa do grupo pode trocar."
+              name={group.name}
+              square
+              photoUrl={group.imageUrl}
+              emoji={group.emoji}
+              emojis={GROUP_EMOJIS}
+              onPhoto={async (photo) => {
+                await api.setGroupPhoto(groupId, photo);
+                reload();
+              }}
+              onRemovePhoto={async () => {
+                await api.removeGroupPhoto(groupId);
+                reload();
+              }}
+              onEmoji={async (emoji) => {
+                await api.updateGroup(groupId, { emoji });
+                reload();
+              }}
+            />
+          </div>
           {group.createdByMe ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 16 }}>
               <form onSubmit={saveGroupName} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

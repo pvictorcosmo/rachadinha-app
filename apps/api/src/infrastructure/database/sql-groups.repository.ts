@@ -1,7 +1,7 @@
 import type { GroupRepository } from '../../application/ports/repositories.port';
 import type { Group, Member } from '../../domain/entities';
 
-type GroupRow = { id: number; name: string; invite_token: string; simplify_debts: number; created_by: number; created_at: string };
+type GroupRow = { id: number; name: string; invite_token: string; simplify_debts: number; photo: string | null; emoji: string | null; created_by: number; created_at: string };
 type MemberRow = { id: number; group_id: number; user_id: number | null; name: string; joined_at: string };
 
 const toGroup = (r: GroupRow): Group => ({
@@ -9,6 +9,8 @@ const toGroup = (r: GroupRow): Group => ({
   name: r.name,
   inviteToken: r.invite_token,
   simplifyDebts: !!r.simplify_debts,
+  photo: r.photo ?? null,
+  emoji: r.emoji ?? null,
   createdBy: r.created_by,
   createdAt: r.created_at,
 });
@@ -41,7 +43,9 @@ export class SqlGroupRepository implements GroupRepository {
     return r ? toGroup(r) : null;
   }
 
-  async update(id: number, changes: Partial<Pick<Group, 'name' | 'simplifyDebts'>>) {
+  async update(id: number, changes: Partial<Pick<Group, 'name' | 'simplifyDebts' | 'photo' | 'emoji'>>) {
+    if (changes.photo !== undefined) await this.db.prepare('UPDATE expense_groups SET photo = ? WHERE id = ?').bind(changes.photo, id).run();
+    if (changes.emoji !== undefined) await this.db.prepare('UPDATE expense_groups SET emoji = ? WHERE id = ?').bind(changes.emoji, id).run();
     if (changes.name !== undefined) await this.db.prepare('UPDATE expense_groups SET name = ? WHERE id = ?').bind(changes.name, id).run();
     if (changes.simplifyDebts !== undefined)
       await this.db

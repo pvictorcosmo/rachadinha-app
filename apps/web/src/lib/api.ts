@@ -11,9 +11,11 @@ import type {
   HomeResponse,
   InviteView,
   MeResponse,
+  PhotoResponse,
   PixResponse,
   ReceiptExtractionResponse,
   ReminderResponse,
+  UpdateGroupRequest,
   UpdateMeRequest,
 } from '@rachadinha/shared';
 
@@ -45,16 +47,22 @@ async function request<T>(path: string, options: { method?: string; json?: unkno
   return data as T;
 }
 
-async function upload<T>(path: string, body: FormData): Promise<T> {
+async function upload<T>(path: string, body: FormData, method = 'POST'): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`/api${path}`, { method: 'POST', body, credentials: 'same-origin' });
+    response = await fetch(`/api${path}`, { method, body, credentials: 'same-origin' });
   } catch {
     throw new ApiFailure('Sem internet agora. Confira a conexão e tente de novo.', 'offline', 0);
   }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new ApiFailure(data.message ?? 'Algo deu errado. Tente de novo.', data.code ?? 'unknown', response.status);
   return data as T;
+}
+
+function photoForm(photo: Blob) {
+  const form = new FormData();
+  form.set('file', photo, photo.type === 'image/webp' ? 'foto.webp' : 'foto.jpg');
+  return form;
 }
 
 /** Every call the screens make, in one place. */
@@ -74,7 +82,11 @@ export const api = {
   activity: () => request<ActivityItem[]>('/activity'),
   createGroup: (name: string, memberNames: string[]) => request<{ id: number }>('/groups', { json: { name, memberNames } }),
   group: (id: number) => request<GroupDetail>(`/groups/${id}`),
-  updateGroup: (id: number, changes: { name?: string; simplifyDebts?: boolean }) => request(`/groups/${id}`, { method: 'PATCH', json: changes }),
+  updateGroup: (id: number, changes: UpdateGroupRequest) => request(`/groups/${id}`, { method: 'PATCH', json: changes }),
+  setGroupPhoto: (id: number, photo: Blob) => upload<PhotoResponse>(`/groups/${id}/photo`, photoForm(photo), 'PUT'),
+  removeGroupPhoto: (id: number) => request<PhotoResponse>(`/groups/${id}/photo`, { method: 'DELETE' }),
+  setMyPhoto: (photo: Blob) => upload<MeResponse>('/me/photo', photoForm(photo), 'PUT'),
+  removeMyPhoto: () => request<MeResponse>('/me/photo', { method: 'DELETE' }),
   deleteGroup: (id: number) => request(`/groups/${id}`, { method: 'DELETE' }),
   leaveGroup: (id: number) => request(`/groups/${id}/leave`, { json: {} }),
   addMember: (id: number, name: string) => request<{ id: number }>(`/groups/${id}/members`, { json: { name } }),

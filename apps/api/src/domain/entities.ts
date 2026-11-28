@@ -14,6 +14,9 @@ export interface User {
   pixKeyType: PixKeyType | null;
   guestGroupId: number | null;
   guestPasswordHash: string | null;
+  /** Token of the photo in the photos table. */
+  avatarPhoto: string | null;
+  avatarEmoji: string | null;
   createdAt: string;
 }
 
@@ -28,6 +31,8 @@ export interface Group {
   name: string;
   inviteToken: string;
   simplifyDebts: boolean;
+  photo: string | null;
+  emoji: string | null;
   createdBy: number;
   createdAt: string;
 }

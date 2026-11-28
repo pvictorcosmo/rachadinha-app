@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { formatPhone, type PixKeyType } from '@rachadinha/shared';
+import { formatPhone, PERSON_EMOJIS, type PixKeyType } from '@rachadinha/shared';
 import { api } from '../lib/api';
 import { useSession } from '../lib/session';
 import { Avatar, TabBar, useData, useToast } from '../ui/kit';
 import { readTheme, saveTheme, type ThemeChoice } from '../lib/theme';
+import { AvatarPicker } from '../ui/AvatarPicker';
 
 const THEMES: [ThemeChoice, string][] = [
   ['auto', 'Automático'],
@@ -167,7 +168,7 @@ export function Account() {
   return (
     <main className="screen">
       <div style={{ padding: '20px 20px 0', display: 'flex', alignItems: 'center', gap: 12 }}>
-        <Avatar name={user.name} me />
+        <Avatar name={user.name} me of={user} />
         <div style={{ minWidth: 0 }}>
           <h1 className="page-title" style={{ fontSize: 26 }}>
             {user.name}
@@ -178,6 +179,19 @@ export function Account() {
         </div>
       </div>
       <div className="content" style={{ paddingTop: 16 }}>
+        <AvatarPicker
+          title="Sua foto"
+          hint="Aparece para as pessoas dos seus grupos."
+          name={user.name}
+          me
+          photoUrl={user.avatarUrl}
+          emoji={user.avatarEmoji}
+          emojis={PERSON_EMOJIS}
+          onPhoto={async (photo) => setUser((await api.setMyPhoto(photo)).user)}
+          onRemovePhoto={async () => setUser((await api.removeMyPhoto()).user)}
+          onEmoji={async (avatarEmoji) => setUser((await api.updateMe({ avatarEmoji })).user)}
+        />
+
         {user.isGuest && (
           <>
             <form className="card" onSubmit={saveGuestPassword} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>

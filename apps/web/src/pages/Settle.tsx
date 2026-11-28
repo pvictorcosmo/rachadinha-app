@@ -8,6 +8,7 @@ interface Item {
   group: GroupDetail;
   otherId: number;
   otherName: string;
+  other: GroupDetail['members'][number] | undefined;
   cents: number;
   iPay: boolean;
 }
@@ -21,7 +22,8 @@ async function loadItems(): Promise<Item[]> {
       .map((t) => {
         const iPay = t.fromMemberId === group.meMemberId;
         const otherId = iPay ? t.toMemberId : t.fromMemberId;
-        return { group, otherId, otherName: group.members.find((m) => m.id === otherId)?.name ?? '', cents: t.cents, iPay };
+        const other = group.members.find((m) => m.id === otherId);
+        return { group, otherId, other, otherName: other?.name ?? '', cents: t.cents, iPay };
       }),
   );
 }
@@ -75,7 +77,7 @@ export function Settle() {
           {list.map((item, i) => (
             <div key={i} className="card">
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <Avatar name={item.otherName} />
+                <Avatar name={item.otherName} of={item.other} />
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <b style={{ display: 'block', fontSize: 16 }}>{item.iPay ? `Pagar ${firstName(item.otherName)}` : `${firstName(item.otherName)} te paga`}</b>
                   <span className="sub muted" style={{ fontSize: 13 }}>

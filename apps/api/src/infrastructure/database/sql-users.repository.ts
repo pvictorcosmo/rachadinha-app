@@ -12,6 +12,8 @@ type UserRow = {
   pix_key_type: User['pixKeyType'];
   guest_group_id: number | null;
   guest_password_hash: string | null;
+  avatar_photo: string | null;
+  avatar_emoji: string | null;
   created_at: string;
 };
 
@@ -26,6 +28,8 @@ const toUser = (r: UserRow): User => ({
   pixKeyType: r.pix_key_type,
   guestGroupId: r.guest_group_id,
   guestPasswordHash: r.guest_password_hash,
+  avatarPhoto: r.avatar_photo ?? null,
+  avatarEmoji: r.avatar_emoji ?? null,
   createdAt: r.created_at,
 });
 
@@ -61,19 +65,19 @@ export class SqlUserRepository implements UserRepository {
     return this.one(`SELECT * FROM users WHERE phone IN (${phones.map(() => '?').join(',')}) LIMIT 1`, ...phones);
   }
 
-  async create(user: Omit<User, 'id'>) {
+  async create(user: Omit<User, 'id' | 'avatarPhoto' | 'avatarEmoji'>) {
     const row = await this.db
-      .prepare('INSERT INTO users (name, email, password_hash, google_sub, phone, pix_key, pix_key_type, guest_group_id, guest_password_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *')
-      .bind(user.name, user.email.toLowerCase(), user.passwordHash, user.googleSub, user.phone, user.pixKey, user.pixKeyType, user.guestGroupId, user.guestPasswordHash, user.createdAt)
+      .prepare('INSERT INTO users (name, email, password_hash, google_sub, phone, pix_key, pix_key_type, guest_group_id, guest_password_hash, avatar_photo, avatar_emoji, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *')
+      .bind(user.name, user.email.toLowerCase(), user.passwordHash, user.googleSub, user.phone, user.pixKey, user.pixKeyType, user.guestGroupId, user.guestPasswordHash, null, null, user.createdAt)
       .first<UserRow>();
     return toUser(row!);
   }
 
-  async update(id: number, changes: Partial<Pick<User, 'name' | 'email' | 'pixKey' | 'pixKeyType' | 'phone' | 'passwordHash' | 'googleSub' | 'guestGroupId' | 'guestPasswordHash'>>) {
+  async update(id: number, changes: Partial<Pick<User, 'name' | 'email' | 'pixKey' | 'pixKeyType' | 'phone' | 'passwordHash' | 'googleSub' | 'guestGroupId' | 'guestPasswordHash' | 'avatarPhoto' | 'avatarEmoji'>>) {
     const next = { ...(await this.findById(id))!, ...changes };
     await this.db
-      .prepare('UPDATE users SET name = ?, email = ?, pix_key = ?, pix_key_type = ?, phone = ?, password_hash = ?, google_sub = ?, guest_group_id = ?, guest_password_hash = ? WHERE id = ?')
-      .bind(next.name, next.email.toLowerCase(), next.pixKey, next.pixKeyType, next.phone, next.passwordHash, next.googleSub, next.guestGroupId, next.guestPasswordHash, id)
+      .prepare('UPDATE users SET name = ?, email = ?, pix_key = ?, pix_key_type = ?, phone = ?, password_hash = ?, google_sub = ?, guest_group_id = ?, guest_password_hash = ?, avatar_photo = ?, avatar_emoji = ? WHERE id = ?')
+      .bind(next.name, next.email.toLowerCase(), next.pixKey, next.pixKeyType, next.phone, next.passwordHash, next.googleSub, next.guestGroupId, next.guestPasswordHash, next.avatarPhoto, next.avatarEmoji, id)
       .run();
     return next;
   }
