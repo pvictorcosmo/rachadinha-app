@@ -80,7 +80,7 @@ export interface Comment {
   createdAt: string;
 }
 
-export type ActivityKind = 'expense_added' | 'expense_deleted' | 'settlement_added' | 'member_joined' | 'comment_added' | 'group_created';
+export type ActivityKind = 'expense_added' | 'expense_edited' | 'expense_deleted' | 'settlement_added' | 'member_joined' | 'comment_added' | 'group_created';
 
 export interface ActivityEntry {
   id: number;
@@ -88,6 +88,14 @@ export interface ActivityEntry {
   memberId: number | null;
   kind: ActivityKind;
   /** Free-form details; `effects` maps memberId → cents (+ receives, − pays) at the time it happened. */
-  data: { description?: string; amountCents?: number; expenseId?: number; toName?: string; effects?: Record<string, number> };
+  data: {
+    description?: string;
+    oldDescription?: string;
+    amountCents?: number;
+    oldAmountCents?: number;
+    expenseId?: number;
+    toName?: string;
+    effects?: Record<string, number>;
+  };
   createdAt: string;
 }

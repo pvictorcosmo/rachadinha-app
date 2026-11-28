@@ -9,3 +9,9 @@
 # WHATSAPP_ACCESS_TOKEN=
 # WHATSAPP_APP_SECRET=
 # WHATSAPP_VERIFY_TOKEN=
+# Reminders: use a verified Resend sender and one VAPID key pair per deployment.
+# RESEND_API_KEY=
+# RESEND_FROM_EMAIL=Rachadinha <notificacoes@seudominio.com>
+# VAPID_PUBLIC_KEY=
+# VAPID_PRIVATE_KEY=
+# VAPID_SUBJECT=mailto:suporte@seudominio.com

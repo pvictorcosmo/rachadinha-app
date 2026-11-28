@@ -1,5 +1,5 @@
 /** Kinds of business failures; the HTTP layer maps each kind to a status code. */
-export type DomainErrorKind = 'invalid' | 'unauthenticated' | 'forbidden' | 'notFound' | 'conflict' | 'tooMany';
+export type DomainErrorKind = 'invalid' | 'unauthenticated' | 'forbidden' | 'notFound' | 'conflict' | 'tooMany' | 'unavailable';
 
 /**
  * A business rule failure. `message` is user-facing pt-BR copy that says what happened and what to do.

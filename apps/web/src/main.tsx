@@ -11,9 +11,10 @@ import { GroupSettle } from './pages/GroupSettle';
 import { Home } from './pages/Home';
 import { InvitePage } from './pages/Invite';
 import { Login } from './pages/Login';
-import { NewExpense, PickGroupForExpense } from './pages/NewExpense';
+import { EditExpense, NewExpense, PickGroupForExpense } from './pages/NewExpense';
 import { NewGroup } from './pages/NewGroup';
 import { PixPage } from './pages/Pix';
+import { ReceiptImport } from './pages/ReceiptImport';
 import { Settle } from './pages/Settle';
 import { Welcome } from './pages/Welcome';
 import { ToastProvider } from './ui/kit';
@@ -34,7 +35,9 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/nova-despesa" element={guarded(<PickGroupForExpense />)} />
             <Route path="/grupos/:groupId" element={guarded(<GroupPage />)} />
             <Route path="/grupos/:groupId/nova-despesa" element={guarded(<NewExpense />)} />
+            <Route path="/grupos/:groupId/recibos/importar" element={guarded(<ReceiptImport />)} />
             <Route path="/grupos/:groupId/despesas/:expenseId" element={guarded(<ExpensePage />)} />
+            <Route path="/grupos/:groupId/despesas/:expenseId/editar" element={guarded(<EditExpense />)} />
             <Route path="/grupos/:groupId/acertos" element={guarded(<GroupSettle />)} />
             <Route path="/grupos/:groupId/pagar/:toMemberId" element={guarded(<PixPage />)} />
             <Route path="/acertos" element={guarded(<Settle />)} />

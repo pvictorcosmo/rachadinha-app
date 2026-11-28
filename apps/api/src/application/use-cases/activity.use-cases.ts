@@ -8,6 +8,8 @@ function describe(entry: ActivityEntry): string {
   switch (entry.kind) {
     case 'expense_added':
       return `lançou ${d.description}${amount}`;
+    case 'expense_edited':
+      return `editou ${d.oldDescription && d.oldDescription !== d.description ? `“${d.oldDescription}” para “${d.description}”` : d.description}${d.oldAmountCents !== undefined && d.oldAmountCents !== d.amountCents ? ` · ${formatBRL(d.oldAmountCents)} → ${formatBRL(d.amountCents ?? 0)}` : ''}`;
     case 'expense_deleted':
       return `apagou ${d.description}${amount}`;
     case 'settlement_added':

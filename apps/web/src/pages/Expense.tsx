@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { formatBRL } from '@rachadinha/shared';
 import { api } from '../lib/api';
 import { Avatar, ErrorState, Icon, Loading, relativeTime, TopBar, useData, useToast } from '../ui/kit';
@@ -31,6 +31,17 @@ export function ExpensePage() {
     }
   }
 
+  async function removeReceipt() {
+    if (!e?.receiptId || !confirm('Apagar a foto deste recibo? Ela será removida de todas as despesas vinculadas.')) return;
+    try {
+      await api.deleteReceipt(groupId, e.receiptId);
+      toast('Recibo apagado');
+      reload();
+    } catch (err) {
+      toast((err as Error).message);
+    }
+  }
+
   async function send(event: FormEvent) {
     event.preventDefault();
     if (!draft.trim()) return;
@@ -51,9 +62,14 @@ export function ExpensePage() {
       <TopBar
         back={back}
         right={
-          <button type="button" className="icon-btn" aria-label="Apagar despesa" onClick={() => void remove()} style={{ color: 'var(--deve)' }}>
-            <Icon name="trash" />
-          </button>
+          <>
+            <Link to={`/grupos/${groupId}/despesas/${expenseId}/editar`} className="icon-btn" aria-label="Editar despesa">
+              <Icon name="edit" />
+            </Link>
+            <button type="button" className="icon-btn" aria-label="Apagar despesa" onClick={() => void remove()} style={{ color: 'var(--deve)' }}>
+              <Icon name="trash" />
+            </button>
+          </>
         }
       />
       <div className="content">
@@ -93,6 +109,14 @@ export function ExpensePage() {
           ))}
           <div style={{ height: 8 }} />
         </section>
+
+        {e.receiptId && (
+          <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <b>Foto do recibo</b>
+            <a href={api.receiptImageUrl(groupId, e.receiptId)} target="_blank" rel="noreferrer">Abrir imagem do recibo</a>
+            <button type="button" className="btn outline" onClick={() => void removeReceipt()}>Apagar recibo</button>
+          </section>
+        )}
 
         <h2 className="section-label">Comentários</h2>
         {e.comments.length === 0 && <p className="muted" style={{ margin: '0 4px', fontSize: 14 }}>Nenhum comentário ainda.</p>}

@@ -1,5 +1,5 @@
 import { createLocalEnv, signWebhook, webhookPayload } from '../../../tools/local-runtime/local-env';
-import type { GoogleOAuth } from '../src/application/ports/dependencies';
+import type { GoogleOAuth, NotificationGateway, ReceiptGateway } from '../src/application/ports/dependencies';
 import { createApi } from '../src/http/app';
 import { Pbkdf2PasswordHasher } from '../src/infrastructure/crypto/pbkdf2-password-hasher';
 import { createDependencies } from '../src/infrastructure/container';
@@ -9,14 +9,21 @@ import { RecordingWhatsAppGateway } from '../src/infrastructure/whatsapp/recordi
  * Runs the real API in-process: real routes, use cases, SQL and migrations on Node's SQLite,
  * with a WhatsApp gateway that records what would have been sent.
  */
-export function createHarness(options: { google?: GoogleOAuth } = {}) {
-  const { env, database } = createLocalEnv();
+export function createHarness(options: {
+  google?: GoogleOAuth;
+  notifications?: NotificationGateway;
+  receiptGateway?: ReceiptGateway;
+  vars?: Partial<import('../src/infrastructure/container').CloudflareEnv>;
+} = {}) {
+  const { env, database } = createLocalEnv({ vars: options.vars });
   const whatsapp = new RecordingWhatsAppGateway();
   let now: string | undefined;
   // Fewer PBKDF2 rounds keep the tests fast; production uses 100 000.
   const passwords = new Pbkdf2PasswordHasher(1000);
   const api = createApi((bindings) => ({
     ...createDependencies({ ...bindings, FIXED_NOW: now }),
+    ...(options.notifications ? { notifications: options.notifications } : {}),
+    ...(options.receiptGateway ? { receiptGateway: options.receiptGateway } : {}),
     whatsapp,
     passwords,
     google: options.google ?? null,
@@ -24,9 +31,9 @@ export function createHarness(options: { google?: GoogleOAuth } = {}) {
   }));
   let messageSeq = 0;
 
-  async function call<T = any>(path: string, options: { method?: string; json?: unknown; cookie?: string; headers?: Record<string, string>; body?: string } = {}) {
+  async function call<T = any>(path: string, options: { method?: string; json?: unknown; form?: FormData; cookie?: string; headers?: Record<string, string>; body?: string } = {}) {
     const headers = new Headers(options.headers);
-    let body: string | undefined = options.body;
+    let body: BodyInit | undefined = options.form ?? options.body;
     if (options.json !== undefined) {
       headers.set('content-type', 'application/json');
       body = JSON.stringify(options.json);

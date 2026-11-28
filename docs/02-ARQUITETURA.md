@@ -43,7 +43,9 @@ com `packages/shared`. É isso que faz "todo o grupo" acompanhar quem entra depo
 | `GET /home`, `GET /activity` | Início (saldos por grupo e por pessoa) e atividade |
 | `POST /groups`, `GET/PATCH /groups/:id`, `POST /groups/:id/members` | Grupos |
 | `GET /invites/:token`, `POST /invites/:token/join` | Convite e "Quem é você?" |
-| `POST /groups/:id/expenses`, `GET/DELETE /groups/:id/expenses/:eid`, `POST …/comments` | Despesas |
+| `POST /groups/:id/expenses`, `GET/PATCH/DELETE /groups/:id/expenses/:eid`, `POST …/comments` | Despesas; edição atualiza pagadores e divisão e registra o efeito incremental na Atividade |
+| `POST /groups/:id/reminders`, `/notifications/*` | Lembretes por Resend e Web Push; assinaturas push são individuais por usuário/dispositivo |
+| `POST /groups/:id/receipts/extract`, `GET …/receipts/:rid/image`, `DELETE /groups/:id/receipts/:rid` | Foto privada no R2; Workers AI sugere itens e a pessoa revisa antes de criar despesas separadas |
 | `POST /groups/:id/settlements`, `GET /groups/:id/pix?to=&amount=` | Pagamentos e Pix copia e cola |
 | `GET/POST /whatsapp/webhook` | Bot (ver `04-WHATSAPP.md`) |
 
@@ -55,3 +57,12 @@ com `packages/shared`. É isso que faz "todo o grupo" acompanhar quem entra depo
 - Grupos só aparecem para quem faz parte (fora do grupo responde 404, como se não existisse).
 - Webhook: assinatura `X-Hub-Signature-256` conferida com `WHATSAPP_APP_SECRET` em tempo constante; mensagens repetidas ignoradas.
 - Chave Pix de uma pessoa só aparece para quem está no mesmo grupo e precisa pagar a ela.
+- Recibos ficam privados no R2 e só são servidos a membros do grupo; a imagem vai ao Workers AI para extração, mas itens e valores só entram no livro depois da confirmação do usuário.
+
+## Integrações de produção
+
+- Criar os buckets `rachadinha-receipts` e `rachadinha-receipts-preview`, habilitar o binding Workers AI `AI` e aplicar as migrations D1 em cada ambiente.
+- Configurar `RESEND_API_KEY` e `RESEND_FROM_EMAIL` com um remetente verificado no Resend.
+- Gerar um par VAPID (`npx --yes web-push generate-vapid-keys`) e configurar `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` e `VAPID_SUBJECT`; a chave pública é entregue ao PWA pela API.
+- Segredos podem ser cadastrados com `npx wrangler pages secret put NOME --project-name rachadinha`; use o ambiente de preview para os segredos do preview.
+- Em desenvolvimento com as integrações Cloudflare, use `npm run dev:cloudflare`; `npm run dev` usa um runtime local sem R2/Workers AI.

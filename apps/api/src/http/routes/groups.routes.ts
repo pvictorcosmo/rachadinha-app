@@ -1,7 +1,9 @@
 import { Hono } from 'hono';
 import type { CreateExpenseRequest } from '@rachadinha/shared';
 import { listActivity } from '../../application/use-cases/activity.use-cases';
-import { addComment, createExpense, deleteExpense, expenseDetail, pixToMember, recordSettlement } from '../../application/use-cases/expenses.use-cases';
+import { addComment, createExpense, deleteExpense, expenseDetail, pixToMember, recordSettlement, updateExpense } from '../../application/use-cases/expenses.use-cases';
+import { sendReminder } from '../../application/use-cases/notifications.use-cases';
+import { deleteReceipt, extractReceipt, receiptImage } from '../../application/use-cases/receipts.use-cases';
 import { addPlaceholderMember, createGroup, deleteGroup, groupDetail, home, joinGroup, joinGroupAsGuest, leaveGroup, recoverGuestAccess, setGuestPassword, updateGroup, viewInvite } from '../../application/use-cases/groups.use-cases';
 import { invalid } from '../../domain/domain-error';
 import type { ApiEnv } from '../http-context';
@@ -82,6 +84,52 @@ groupRoutes.post('/groups/:groupId/expenses', async (c) => {
 groupRoutes.get('/groups/:groupId/expenses/:expenseId', async (c) =>
   c.json(await expenseDetail(c.get('deps'), c.get('user'), intParam(c, 'groupId'), intParam(c, 'expenseId'))),
 );
+
+groupRoutes.post('/groups/:groupId/reminders', async (c) => {
+  const { targetMemberId } = await readBody(c, schemas.reminder);
+  return c.json(await sendReminder(c.get('deps'), c.get('user'), intParam(c, 'groupId'), targetMemberId));
+});
+
+groupRoutes.post('/groups/:groupId/receipts/extract', async (c) => {
+  const length = Number(c.req.header('content-length') ?? 0);
+  if (length > 8 * 1024 * 1024 + 64 * 1024) return c.json({ message: 'A imagem precisa ter até 8 MB.', code: 'receiptSize' }, 400);
+  let form: FormData;
+  try {
+    form = await c.req.formData();
+  } catch {
+    throw invalid('Não foi possível ler a imagem enviada.', 'receiptForm');
+  }
+  const file = form.get('file');
+  if (!(file instanceof File)) return c.json({ message: 'Escolha uma imagem do recibo.', code: 'receiptFile' }, 400);
+  const result = await extractReceipt(
+    c.get('deps'),
+    c.get('user'),
+    intParam(c, 'groupId'),
+    new Uint8Array(await file.arrayBuffer()),
+    file.type,
+  );
+  return c.json(result, 201);
+});
+
+groupRoutes.get('/groups/:groupId/receipts/:receiptId/image', async (c) => {
+  const receiptId = c.req.param('receiptId');
+  if (!/^[a-z0-9]{32}$/.test(receiptId)) throw invalid('Endereço inválido.', 'param');
+  const image = await receiptImage(c.get('deps'), c.get('user'), intParam(c, 'groupId'), receiptId);
+  return c.body(image.body, 200, { 'Content-Type': image.mimeType, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
+});
+
+groupRoutes.delete('/groups/:groupId/receipts/:receiptId', async (c) => {
+  const receiptId = c.req.param('receiptId');
+  if (!/^[a-z0-9]{32}$/.test(receiptId)) throw invalid('Endereço inválido.', 'param');
+  await deleteReceipt(c.get('deps'), c.get('user'), intParam(c, 'groupId'), receiptId);
+  return c.json({ ok: true });
+});
+
+groupRoutes.patch('/groups/:groupId/expenses/:expenseId', async (c) => {
+  const body = await readBody(c, schemas.updateExpense);
+  await updateExpense(c.get('deps'), c.get('user'), intParam(c, 'groupId'), intParam(c, 'expenseId'), body);
+  return c.json({ ok: true });
+});
 
 groupRoutes.delete('/groups/:groupId/expenses/:expenseId', async (c) => {
   await deleteExpense(c.get('deps'), c.get('user'), intParam(c, 'groupId'), intParam(c, 'expenseId'));

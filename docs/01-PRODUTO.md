@@ -16,9 +16,9 @@ Parecido com o Splitwise, pensado para o Brasil e para o celular.
 |---|---|
 | Conta | Criar conta e entrar com e-mail e senha; "Entrar com Google" (opcional); trocar senha; nome; chave Pix (celular, CPF, CNPJ, e-mail ou aleatória) |
 | Grupos | Criar com nomes de quem ainda não tem conta; editar nome; link de convite; entrar como convidado escolhendo um nome ou informando outro e criando uma senha; recuperar o acesso com o mesmo link e senha; sair sem apagar o histórico; criador pode excluir grupo e seus dados; criar uma conta depois para participar de mais grupos |
-| Despesas | Valor, descrição, data, categoria; **todo o grupo**; dividir igual, por valores, por % ou por cotas; um ou vários pagadores; comentários; apagar |
+| Despesas | Valor, descrição, data, categoria; **todo o grupo**; dividir igual, por valores, por % ou por cotas; um ou vários pagadores; comentários; editar com registro na Atividade; foto de recibo com itens sugeridos por IA e revisão antes de lançar; apagar |
 | Saldos | Por grupo e por pessoa (aba Amigos); simplificar dívidas (liga/desliga por grupo) |
-| Acertos | Pagar com Pix copia e cola com o valor preenchido; "Já paguei", "Paguei em dinheiro", "Já recebi"; lembrar pelo WhatsApp |
+| Acertos | Pagar com Pix copia e cola com o valor preenchido; "Já paguei", "Paguei em dinheiro", "Já recebi"; lembrete manual por notificação push/PWA e e-mail |
 | Atividade | Tudo que mudou nos grupos, com quem fez e o efeito no seu saldo |
 | Bot do WhatsApp | **Desligado nesta versão.** Pronto no código: `leite 100 todos` no privado vira despesa (ver `04-WHATSAPP.md`) |
 
@@ -31,7 +31,7 @@ Parecido com o Splitwise, pensado para o Brasil e para o celular.
 - Centavos que sobram ficam com **quem pagou** (se participa); senão, com quem tinha a maior fração.
 - Saldo: positivo = recebe; negativo = paga. A soma dos saldos de um grupo é sempre zero.
 - Simplificar dívidas: menor número de transferências; ninguém paga nem recebe mais do que o próprio saldo.
-- Qualquer pessoa do grupo pode lançar, comentar, apagar despesas e registrar pagamentos. Tudo fica na Atividade.
+- Qualquer pessoa do grupo pode lançar, editar, comentar, apagar despesas e registrar pagamentos. Edições registram o novo valor e o impacto da mudança no saldo; tudo fica na Atividade.
 - Senha: mínimo 8 caracteres, guardada só como hash (PBKDF2). 10 erros seguidos no mesmo e-mail bloqueiam por 15 min.
 - Esqueceu a senha: entra com o Google usando o mesmo e-mail (quando ligado). Recuperação por e-mail fica para quando houver domínio próprio.
 - Pelo WhatsApp (quando ligado), quem manda a mensagem é quem pagou; só quem lançou pode desfazer pelo bot.

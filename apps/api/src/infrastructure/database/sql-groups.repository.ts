@@ -52,6 +52,8 @@ export class SqlGroupRepository implements GroupRepository {
 
   async deleteGroup(id: number) {
     await this.db.batch([
+      this.db.prepare('DELETE FROM receipt_expenses WHERE receipt_id IN (SELECT id FROM receipts WHERE group_id = ?)').bind(id),
+      this.db.prepare('DELETE FROM receipts WHERE group_id = ?').bind(id),
       this.db.prepare('DELETE FROM comments WHERE expense_id IN (SELECT id FROM expenses WHERE group_id = ?)').bind(id),
       this.db.prepare('DELETE FROM expense_payers WHERE expense_id IN (SELECT id FROM expenses WHERE group_id = ?)').bind(id),
       this.db.prepare('DELETE FROM expense_participants WHERE expense_id IN (SELECT id FROM expenses WHERE group_id = ?)').bind(id),
@@ -59,6 +61,7 @@ export class SqlGroupRepository implements GroupRepository {
       this.db.prepare('DELETE FROM settlements WHERE group_id = ?').bind(id),
       this.db.prepare('DELETE FROM activity WHERE group_id = ?').bind(id),
       this.db.prepare('DELETE FROM members WHERE group_id = ?').bind(id),
+      this.db.prepare('DELETE FROM push_subscriptions WHERE user_id IN (SELECT id FROM users WHERE guest_group_id = ?)').bind(id),
       this.db.prepare('DELETE FROM users WHERE guest_group_id = ?').bind(id),
       this.db.prepare('DELETE FROM expense_groups WHERE id = ?').bind(id),
     ]);

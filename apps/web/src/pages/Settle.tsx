@@ -31,11 +31,20 @@ export function Settle() {
   const toast = useToast();
   const { data, error, loading, reload } = useData(loadItems);
   const [tab, setTab] = useState<'out' | 'in'>('out');
+  const [sendingReminder, setSendingReminder] = useState<string | null>(null);
 
   async function remind(item: Item) {
-    const text = `Oi, ${firstName(item.otherName)}! No Rachadinha (${item.group.name}) ficou ${formatBRL(item.cents)} para você me pagar. Dá para acertar no Pix por lá: ${location.origin}/grupos/${item.group.id}/acertos`;
-    if (navigator.share) await navigator.share({ text }).catch(() => {});
-    else location.href = `https://wa.me/?text=${encodeURIComponent(text)}`;
+    const key = `${item.group.id}:${item.otherId}`;
+    setSendingReminder(key);
+    try {
+      const result = await api.reminder(item.group.id, item.otherId);
+      const delivered = [result.emailSent ? 'e-mail' : '', result.pushSent ? 'push' : ''].filter(Boolean).join(' e ');
+      toast(`Lembrete enviado por ${delivered}${result.warnings.length ? `. ${result.warnings.join(' ')}` : ''}`);
+    } catch (e) {
+      toast((e as Error).message);
+    } finally {
+      setSendingReminder(null);
+    }
   }
 
   async function received(item: Item) {
@@ -100,8 +109,8 @@ export function Settle() {
                   </>
                 ) : (
                   <>
-                    <button type="button" className="btn small" style={{ flex: 1.3 }} onClick={() => void remind(item)}>
-                      Mandar lembrete
+                    <button type="button" className="btn small" style={{ flex: 1.3 }} disabled={sendingReminder === `${item.group.id}:${item.otherId}`} onClick={() => void remind(item)}>
+                      {sendingReminder === `${item.group.id}:${item.otherId}` ? 'Enviando…' : 'Mandar lembrete'}
                     </button>
                     <button type="button" className="btn outline small" style={{ flex: 1 }} onClick={() => void received(item)}>
                       Já recebi

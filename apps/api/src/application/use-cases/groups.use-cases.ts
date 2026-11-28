@@ -47,6 +47,8 @@ export async function updateGroup(deps: Dependencies, user: User, groupId: numbe
 export async function deleteGroup(deps: Dependencies, user: User, groupId: number) {
   const { group } = await loadLedger(deps, user, groupId);
   if (group.createdBy !== user.id) throw forbidden(MESSAGES.groupOwnerOnly, 'groupOwnerOnly');
+  const receipts = await deps.receipts.listForGroup(groupId);
+  for (const receipt of receipts) await deps.receiptGateway.delete(receipt.objectKey);
   await deps.groups.deleteGroup(groupId);
 }
 

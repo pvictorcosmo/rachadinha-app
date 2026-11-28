@@ -21,6 +21,13 @@ database_name = "rachadinha-db"
 database_id = "04c117e5-5772-4e8b-a404-4292b98b8f75"
 migrations_dir = "migrations"
 
+[ai]
+binding = "AI"
+
+[[r2_buckets]]
+binding = "RECEIPTS"
+bucket_name = "rachadinha-receipts"
+
 [env.preview.vars]
 SITE_URL = "https://preview.rachadinha.pages.dev"
 WHATSAPP_API_VERSION = "v23.0"
@@ -32,8 +39,16 @@ database_name = "rachadinha-db-preview"
 database_id = "884ee676-64e0-4827-92f8-c5de4ef7d171"
 migrations_dir = "migrations"
 
+[[env.preview.r2_buckets]]
+binding = "RECEIPTS"
+bucket_name = "rachadinha-receipts-preview"
+
+[env.preview.ai]
+binding = "AI"
+
 # Secrets (never in this file), per environment, in the Cloudflare dashboard or with:
 #   npx wrangler pages secret put SESSION_SECRET --project-name rachadinha
 # Optional: SESSION_SECRET (without it the app creates its own key and stores it in D1)
 # Optional, free: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET ("Entrar com Google")
 # Optional, paid by Meta: WHATSAPP_ACCESS_TOKEN, WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_APP_SECRET, WHATSAPP_VERIFY_TOKEN (bot)
+# Reminders: RESEND_API_KEY, RESEND_FROM_EMAIL, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT

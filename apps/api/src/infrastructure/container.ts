@@ -9,6 +9,9 @@ import { Pbkdf2PasswordHasher } from './crypto/pbkdf2-password-hasher';
 import { GoogleOAuthClient } from './oauth/google-oauth';
 import { CloudWhatsAppGateway } from './whatsapp/cloud-whatsapp.gateway';
 import { RecordingWhatsAppGateway } from './whatsapp/recording-whatsapp.gateway';
+import { SqlNotificationRepository, SqlReceiptRepository } from './database/sql-notifications.repository';
+import { CloudflareNotificationGateway } from './notifications/cloudflare-notification.gateway';
+import { CloudflareReceiptGateway } from './receipts/cloudflare-receipt.gateway';
 
 /**
  * Cloudflare bindings and secrets (see wrangler.toml).
@@ -17,6 +20,8 @@ import { RecordingWhatsAppGateway } from './whatsapp/recording-whatsapp.gateway'
  */
 export interface CloudflareEnv {
   DATABASE: D1Database;
+  RECEIPTS?: R2Bucket;
+  AI?: Ai;
   SESSION_SECRET?: string;
   SITE_URL?: string;
   GOOGLE_CLIENT_ID?: string;
@@ -29,6 +34,11 @@ export interface CloudflareEnv {
   WHATSAPP_APP_SECRET?: string;
   WHATSAPP_API_VERSION?: string;
   WHATSAPP_TEMPLATE_EXPENSE?: string;
+  RESEND_API_KEY?: string;
+  RESEND_FROM_EMAIL?: string;
+  VAPID_PUBLIC_KEY?: string;
+  VAPID_PRIVATE_KEY?: string;
+  VAPID_SUBJECT?: string;
   /** Test-only: fixed ISO "now". */
   FIXED_NOW?: string;
 }
@@ -72,6 +82,16 @@ export function createDependencies(env: CloudflareEnv): Dependencies {
     settlements: new SqlSettlementRepository(db),
     activity: new SqlActivityRepository(db),
     botState: new SqlBotStateRepository(db),
+    pushSubscriptions: new SqlNotificationRepository(db),
+    receipts: new SqlReceiptRepository(db),
+    notifications: new CloudflareNotificationGateway({
+      resendApiKey: env.RESEND_API_KEY ?? '',
+      resendFromEmail: env.RESEND_FROM_EMAIL ?? '',
+      publicKey: env.VAPID_PUBLIC_KEY ?? '',
+      privateKey: env.VAPID_PRIVATE_KEY ?? '',
+      subject: env.VAPID_SUBJECT ?? 'mailto:suporte@rachadinha.app',
+    }),
+    receiptGateway: new CloudflareReceiptGateway(env.RECEIPTS, env.AI),
     whatsapp: whatsappGateway(env),
     hasher: new WebCryptoHasher(),
     passwords: new Pbkdf2PasswordHasher(),
@@ -85,6 +105,11 @@ export function createDependencies(env: CloudflareEnv): Dependencies {
       whatsappVerifyToken: env.WHATSAPP_VERIFY_TOKEN ?? '',
       whatsappAppSecret: env.WHATSAPP_APP_SECRET ?? '',
       templates: { expenseNotice: env.WHATSAPP_TEMPLATE_EXPENSE || 'despesa_lancada' },
+      resendApiKey: env.RESEND_API_KEY ?? '',
+      resendFromEmail: env.RESEND_FROM_EMAIL ?? '',
+      vapidPublicKey: env.VAPID_PUBLIC_KEY ?? '',
+      vapidPrivateKey: env.VAPID_PRIVATE_KEY ?? '',
+      vapidSubject: env.VAPID_SUBJECT ?? 'mailto:suporte@rachadinha.app',
     },
   };
 }

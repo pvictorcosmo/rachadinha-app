@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CATEGORIES, PIX_KEY_TYPES, SPLIT_MODES } from '@rachadinha/shared';
+import { CATEGORIES, PIX_KEY_TYPES, SPLIT_MODES, type SplitMode } from '@rachadinha/shared';
 import { invalid } from '../domain/domain-error';
 import type { ApiContext } from './http-context';
 
@@ -30,10 +30,28 @@ export const schemas = {
     spentOn: z.string().optional(),
     category: z.enum(CATEGORIES).optional(),
     payers: z.array(z.object({ memberId: id, cents })).max(50).default([]),
-    splitMode: z.enum(SPLIT_MODES as [string, ...string[]]),
+    splitMode: z.enum(SPLIT_MODES as [SplitMode, ...SplitMode[]]),
     everyone: z.boolean().default(false),
     participants: z.array(z.object({ memberId: id, value: z.number().int().min(0).max(100_000_000) })).max(100).default([]),
+    receiptId: z.string().regex(/^[a-z0-9]{32}$/).optional(),
   }),
+  updateExpense: z.object({
+    description: z.string().max(80),
+    amountCents: cents,
+    spentOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    category: z.enum(CATEGORIES),
+    payers: z.array(z.object({ memberId: id, cents })).max(50),
+    splitMode: z.enum(SPLIT_MODES as [SplitMode, ...SplitMode[]]),
+    everyone: z.boolean(),
+    participants: z.array(z.object({ memberId: id, value: z.number().int().min(0).max(100_000_000) })).max(100),
+  }),
+  pushSubscription: z.object({
+    endpoint: z.string().url().max(2048),
+    expirationTime: z.number().nullable(),
+    keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(200) }),
+  }),
+  removePushSubscription: z.object({ endpoint: z.string().url().max(2048) }),
+  reminder: z.object({ targetMemberId: id }),
   comment: z.object({ body: z.string().max(500) }),
   settlement: z.object({ fromMemberId: id, toMemberId: id, amountCents: cents, method: z.enum(['pix', 'cash']) }),
 };

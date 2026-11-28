@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { GroupDetail, HomeResponse, InviteView } from '@rachadinha/shared';
+import type { NotificationGateway, ReceiptGateway } from '../src/application/ports/dependencies';
 import { createHarness, type Harness } from './harness';
 
 const VICTOR = '5585988124410';
@@ -363,6 +364,167 @@ describe('expenses, payments and Pix', () => {
 
     await h.call(`/groups/${group.id}/expenses/${created.data.id}`, { method: 'DELETE', cookie: victor });
     expect((await h.call<GroupDetail>(`/groups/${group.id}`, { cookie: victor })).data.myBalanceCents).toBe(0);
+  });
+
+  it('updates an expense and records its description, new value and balance impact', async () => {
+    const victor = await h.login(VICTOR, 'Victor Cosmo');
+    const group = await groupWith(victor, ['Ana Lima']);
+    const ana = await h.login(ANA, 'Ana');
+    const invite = (await h.call<GroupDetail>(`/groups/${group.id}`, { cookie: victor })).data.inviteToken;
+    await h.call(`/invites/${invite}/join`, { cookie: ana, json: { memberId: group.byName['Ana Lima'] } });
+    const created = await h.call<{ id: number }>(`/groups/${group.id}/expenses`, {
+      cookie: victor,
+      json: {
+        description: 'Compra inicial',
+        amountCents: 10000,
+        splitMode: 'equal',
+        everyone: true,
+        payers: [{ memberId: group.byName.me, cents: 10000 }],
+        participants: [],
+      },
+    });
+
+    const updated = await h.call(`/groups/${group.id}/expenses/${created.data.id}`, {
+      method: 'PATCH',
+      cookie: ana,
+      json: {
+        description: 'Compra corrigida',
+        amountCents: 12000,
+        spentOn: '2026-03-01',
+        category: 'mercado',
+        payers: [{ memberId: group.byName['Ana Lima'], cents: 12000 }],
+        splitMode: 'exact',
+        everyone: false,
+        participants: [
+          { memberId: group.byName.me, value: 7000 },
+          { memberId: group.byName['Ana Lima'], value: 5000 },
+        ],
+      },
+    });
+    expect(updated.status).toBe(200);
+    const detail = await h.call(`/groups/${group.id}/expenses/${created.data.id}`, { cookie: victor });
+    expect(detail.data).toMatchObject({
+      description: 'Compra corrigida',
+      amountCents: 12000,
+      spentOn: '2026-03-01',
+      category: 'mercado',
+      splitMode: 'exact',
+      everyone: false,
+    });
+    expect(detail.data.payers).toMatchObject([{ memberId: group.byName['Ana Lima'], cents: 12000 }]);
+    expect((await h.call<GroupDetail>(`/groups/${group.id}`, { cookie: victor })).data.myBalanceCents).toBe(-7000);
+    const activity = (await h.call<any[]>('/activity', { cookie: victor })).data;
+    expect(activity[0]).toMatchObject({ kind: 'expense_edited', actorName: 'Ana Lima', myEffectCents: -12000 });
+    expect(activity[0].text).toContain('Compra corrigida');
+    expect(activity[0].text).toContain('120,00');
+  });
+
+  it('sends payment reminders through e-mail and subscribed PWA devices', async () => {
+    const sentEmails: { to: string; subject: string; text: string }[] = [];
+    const sentPushes: Record<string, string>[] = [];
+    const notifications: NotificationGateway = {
+      sendEmail: async (to, subject, text) => { sentEmails.push({ to, subject, text }); },
+      sendPush: async (_subscription, data) => { sentPushes.push(data); return 201; },
+    };
+    h = createHarness({
+      notifications,
+      vars: {
+        RESEND_API_KEY: 'test-key',
+        RESEND_FROM_EMAIL: 'Rachadinha <notificacoes@example.test>',
+        VAPID_PUBLIC_KEY: 'test-public',
+        VAPID_PRIVATE_KEY: 'test-private',
+      },
+    });
+    const victor = await h.login(VICTOR, 'Victor Cosmo');
+    const group = await groupWith(victor, ['Ana Lima']);
+    const ana = await h.login(ANA, 'Ana Lima');
+    const invite = (await h.call<GroupDetail>(`/groups/${group.id}`, { cookie: victor })).data.inviteToken;
+    await h.call(`/invites/${invite}/join`, { cookie: ana, json: { memberId: group.byName['Ana Lima'] } });
+    await h.call(`/groups/${group.id}/expenses`, {
+      cookie: victor,
+      json: {
+        description: 'Jantar',
+        amountCents: 8000,
+        splitMode: 'equal',
+        everyone: true,
+        payers: [{ memberId: group.byName.me, cents: 8000 }],
+        participants: [],
+      },
+    });
+    await h.call('/notifications/subscriptions', {
+      cookie: ana,
+      json: {
+        endpoint: 'https://fcm.googleapis.com/fcm/send/test-subscription',
+        expirationTime: null,
+        keys: { p256dh: 'public-key', auth: 'auth-key' },
+      },
+    });
+
+    const reminder = await h.call<{ emailSent: boolean; pushSent: number; warnings: string[] }>(`/groups/${group.id}/reminders`, {
+      cookie: victor,
+      json: { targetMemberId: group.byName['Ana Lima'] },
+    });
+    expect(reminder.status).toBe(200);
+    expect(reminder.data).toEqual({ emailSent: true, pushSent: 1, warnings: [] });
+    expect(sentEmails[0]).toMatchObject({ to: `${ANA}@teste.dev`, subject: 'Lembrete de acerto · República Casa Amarela' });
+    expect(sentEmails[0].text).toContain('40,00');
+    expect(sentPushes[0].url).toContain(`/grupos/${group.id}/acertos`);
+    expect((await h.call('/notifications/config', { cookie: victor })).data).toMatchObject({ pushEnabled: true, emailEnabled: true });
+
+    await h.call(`/groups/${group.id}/settlements`, {
+      cookie: ana,
+      json: { fromMemberId: group.byName['Ana Lima'], toMemberId: group.byName.me, amountCents: 4000, method: 'pix' },
+    });
+    expect((await h.call(`/groups/${group.id}/reminders`, { cookie: victor, json: { targetMemberId: group.byName['Ana Lima'] } })).status).toBe(404);
+  });
+
+  it('stores receipt photos privately and links them to expenses after review', async () => {
+    const stored = new Map<string, { bytes: Uint8Array; mimeType: string }>();
+    const receiptGateway: ReceiptGateway = {
+      store: async (key, bytes, mimeType) => { stored.set(key, { bytes, mimeType }); },
+      read: async (key) => {
+        const object = stored.get(key);
+        if (!object) return null;
+        const copy = new ArrayBuffer(object.bytes.byteLength);
+        new Uint8Array(copy).set(object.bytes);
+        return { body: new Blob([copy]).stream(), mimeType: object.mimeType };
+      },
+      delete: async (key) => { stored.delete(key); },
+      extract: async () => [{ description: 'Arroz', amountCents: 250, category: 'mercado', confidence: 0.96 }],
+    };
+    h = createHarness({ receiptGateway });
+    const victor = await h.login(VICTOR, 'Victor Cosmo');
+    const group = await groupWith(victor, ['Ana Lima']);
+    const form = new FormData();
+    form.set('file', new Blob(['imagem-do-recibo'], { type: 'image/png' }), 'recibo.png');
+    const extracted = await h.call<{ receiptId: string; items: { description: string; amountCents: number }[] }>(`/groups/${group.id}/receipts/extract`, {
+      cookie: victor,
+      form,
+    });
+    expect(extracted.status).toBe(201);
+    expect(extracted.data.items).toMatchObject([{ description: 'Arroz', amountCents: 250 }]);
+
+    const created = await h.call<{ id: number }>(`/groups/${group.id}/expenses`, {
+      cookie: victor,
+      json: {
+        description: 'Arroz',
+        amountCents: 250,
+        splitMode: 'equal',
+        everyone: false,
+        payers: [{ memberId: group.byName.me, cents: 250 }],
+        participants: [{ memberId: group.byName.me, value: 1 }],
+        receiptId: extracted.data.receiptId,
+      },
+    });
+    const detail = await h.call(`/groups/${group.id}/expenses/${created.data.id}`, { cookie: victor });
+    expect(detail.data.receiptId).toBe(extracted.data.receiptId);
+    const image = await h.call(`/groups/${group.id}/receipts/${extracted.data.receiptId}/image`, { cookie: victor });
+    expect(image.status).toBe(200);
+    expect(image.data).toBe('imagem-do-recibo');
+
+    expect((await h.call(`/groups/${group.id}/receipts/${extracted.data.receiptId}`, { method: 'DELETE', cookie: victor })).status).toBe(200);
+    expect(stored.size).toBe(0);
+    expect((await h.call(`/groups/${group.id}/receipts/${extracted.data.receiptId}/image`, { cookie: victor })).status).toBe(404);
   });
 
   it('hides groups from people outside them', async () => {

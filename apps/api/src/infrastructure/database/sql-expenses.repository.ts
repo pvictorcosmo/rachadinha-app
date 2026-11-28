@@ -63,6 +63,19 @@ export class SqlExpenseRepository implements ExpenseRepository {
     return (await this.hydrate([row!]))[0];
   }
 
+  async update(e: Expense) {
+    const results = await this.db.batch([
+      this.db
+        .prepare('UPDATE expenses SET description = ?, amount_cents = ?, category = ?, spent_on = ?, split_mode = ?, everyone = ? WHERE id = ? AND group_id = ? AND deleted_at IS NULL RETURNING id')
+        .bind(e.description, e.amountCents, e.category, e.spentOn, e.splitMode, e.everyone ? 1 : 0, e.id, e.groupId),
+      this.db.prepare('DELETE FROM expense_payers WHERE expense_id = ? AND EXISTS (SELECT 1 FROM expenses WHERE id = ? AND group_id = ? AND deleted_at IS NULL)').bind(e.id, e.id, e.groupId),
+      this.db.prepare('DELETE FROM expense_participants WHERE expense_id = ? AND EXISTS (SELECT 1 FROM expenses WHERE id = ? AND group_id = ? AND deleted_at IS NULL)').bind(e.id, e.id, e.groupId),
+      ...e.payers.map((p) => this.db.prepare('INSERT INTO expense_payers (expense_id, member_id, cents) SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM expenses WHERE id = ? AND group_id = ? AND deleted_at IS NULL)').bind(e.id, p.memberId, p.cents, e.id, e.groupId)),
+      ...e.participants.map((p) => this.db.prepare('INSERT INTO expense_participants (expense_id, member_id, value) SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM expenses WHERE id = ? AND group_id = ? AND deleted_at IS NULL)').bind(e.id, p.memberId, p.value, e.id, e.groupId)),
+    ]);
+    return (results[0]?.meta?.changes ?? results[0]?.results?.length ?? 0) > 0;
+  }
+
   async findById(id: number) {
     const row = await this.db.prepare('SELECT * FROM expenses WHERE id = ?').bind(id).first<ExpenseRow>();
     return row ? (await this.hydrate([row]))[0] : null;

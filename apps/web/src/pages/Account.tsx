@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { formatPhone, type PixKeyType } from '@rachadinha/shared';
 import { api } from '../lib/api';
@@ -21,6 +21,7 @@ export function Account() {
   const navigate = useNavigate();
   const toast = useToast();
   const options = useData(() => api.authOptions());
+  const notificationConfig = useData(() => api.notificationConfig());
   const [name, setName] = useState(user?.name ?? '');
   const [pixKey, setPixKey] = useState(user?.pixKey ?? '');
   const [pixKeyType, setPixKeyType] = useState<PixKeyType>(user?.pixKeyType ?? 'phone');
@@ -31,7 +32,54 @@ export function Account() {
   const [email, setEmail] = useState('');
   const [accountPassword, setAccountPassword] = useState('');
   const [busy, setBusy] = useState(false);
+  const [pushEnabled, setPushEnabled] = useState<boolean | null>(null);
   const botOn = !!options.data?.whatsappBot;
+
+  useEffect(() => {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+      setPushEnabled(false);
+      return;
+    }
+    navigator.serviceWorker
+      .register('/sw.js')
+      .then((registration) => registration.pushManager.getSubscription())
+      .then((subscription) => setPushEnabled(!!subscription))
+      .catch((error: unknown) => {
+        console.error('Could not inspect push subscription', error);
+        setPushEnabled(false);
+      });
+  }, []);
+
+  async function togglePush() {
+    setBusy(true);
+    try {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+        throw new Error('Este navegador não oferece notificações push.');
+      }
+      const registration = await navigator.serviceWorker.register('/sw.js');
+      const current = await registration.pushManager.getSubscription();
+      if (current) {
+        await api.unsubscribePush(current.endpoint);
+        await current.unsubscribe();
+        setPushEnabled(false);
+        toast('Notificações desativadas neste aparelho');
+        return;
+      }
+      const vapidPublicKey = notificationConfig.data?.vapidPublicKey;
+      if (!vapidPublicKey) throw new Error('Notificações push ainda não estão configuradas.');
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') throw new Error('Permita notificações no navegador para ativá-las.');
+      const applicationServerKey = Uint8Array.from(atob(vapidPublicKey.replace(/-/g, '+').replace(/_/g, '/')), (char) => char.charCodeAt(0));
+      const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
+      await api.subscribePush(subscription.toJSON());
+      setPushEnabled(true);
+      toast('Notificações ativadas neste aparelho');
+    } catch (e) {
+      toast((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -90,6 +138,18 @@ export function Account() {
   }
 
   async function logout() {
+    if ('serviceWorker' in navigator && 'PushManager' in window) {
+      try {
+        const registration = await navigator.serviceWorker.ready;
+        const subscription = await registration.pushManager.getSubscription();
+        if (subscription) {
+          await api.unsubscribePush(subscription.endpoint);
+          await subscription.unsubscribe();
+        }
+      } catch (e) {
+        toast(`Não foi possível desativar as notificações: ${(e as Error).message}`);
+      }
+    }
     await api.logout().catch(() => {});
     setUser(null);
     navigate('/bem-vindo', { replace: true });
@@ -151,6 +211,18 @@ export function Account() {
                 Abrir conversa no WhatsApp
               </a>
             )}
+          </section>
+        )}
+
+        {notificationConfig.data?.pushEnabled && (
+          <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <b style={{ fontSize: 17 }}>Lembretes neste aparelho</b>
+            <span className="muted" style={{ fontSize: 14 }}>Receba notificações quando alguém enviar um lembrete de acerto. O navegador pode pedir sua permissão.</span>
+            {('serviceWorker' in navigator && 'PushManager' in window) ? (
+              <button type="button" className={pushEnabled ? 'btn outline' : 'btn'} disabled={busy || pushEnabled === null} onClick={() => void togglePush()}>
+                {busy ? 'Aguarde…' : pushEnabled === null ? 'Verificando…' : pushEnabled ? 'Desativar notificações' : 'Ativar notificações push'}
+              </button>
+            ) : <span className="muted" style={{ fontSize: 13 }}>Este navegador não oferece notificações push.</span>}
           </section>
         )}
 

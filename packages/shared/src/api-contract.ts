@@ -155,6 +155,7 @@ export interface CreateExpenseRequest {
   /** "Todo o grupo": split equally among every member, including people who join later. */
   everyone: boolean;
   participants: { memberId: number; value: number }[];
+  receiptId?: string;
 }
 
 export interface ExpenseDetail {
@@ -166,12 +167,31 @@ export interface ExpenseDetail {
   category: string;
   splitMode: SplitMode;
   everyone: boolean;
+  receiptId?: string;
   source: 'app' | 'whatsapp';
   createdByName: string;
   createdAt: string;
   payers: { memberId: number; name: string; cents: number }[];
   shares: { memberId: number; name: string; cents: number; value: number }[];
   comments: { id: number; memberId: number; name: string; body: string; createdAt: string }[];
+}
+
+export interface ReceiptItem {
+  description: string;
+  amountCents: number;
+  category: string;
+  confidence: number;
+}
+
+export interface ReceiptExtractionResponse {
+  receiptId: string;
+  items: ReceiptItem[];
+}
+
+export interface ReminderResponse {
+  emailSent: boolean;
+  pushSent: number;
+  warnings: string[];
 }
 
 export interface CreateSettlementRequest {
@@ -210,7 +230,7 @@ export interface ActivityItem {
   id: number;
   groupId: number;
   groupName: string;
-  kind: 'expense_added' | 'expense_deleted' | 'settlement_added' | 'member_joined' | 'comment_added' | 'group_created';
+  kind: 'expense_added' | 'expense_edited' | 'expense_deleted' | 'settlement_added' | 'member_joined' | 'comment_added' | 'group_created';
   actorName: string;
   text: string;
   /** Effect on the viewer, when it is about money. */

@@ -79,10 +79,14 @@ export class SqlUserRepository implements UserRepository {
   }
 
   async deleteGuest(id: number) {
-    await this.db
-      .prepare('DELETE FROM users WHERE id = ? AND guest_group_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM members WHERE user_id = ?)')
-      .bind(id, id)
-      .run();
+    await this.db.batch([
+      this.db
+        .prepare('DELETE FROM push_subscriptions WHERE user_id = ? AND EXISTS (SELECT 1 FROM users WHERE id = ? AND guest_group_id IS NOT NULL) AND NOT EXISTS (SELECT 1 FROM members WHERE user_id = ?)')
+        .bind(id, id, id),
+      this.db
+        .prepare('DELETE FROM users WHERE id = ? AND guest_group_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM members WHERE user_id = ?)')
+        .bind(id, id),
+    ]);
   }
 }
 

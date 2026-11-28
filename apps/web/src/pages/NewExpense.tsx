@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
-import { CATEGORIES, computeShares, formatBRL, parseAmountToCents, validateSplit, type GroupDetail, type SplitMode } from '@rachadinha/shared';
+import { CATEGORIES, computeShares, formatBRL, parseAmountToCents, validateSplit, type ExpenseDetail, type GroupDetail, type SplitMode } from '@rachadinha/shared';
 import { api } from '../lib/api';
 import { Avatar, ErrorState, Icon, Loading, TopBar, useData } from '../ui/kit';
 
@@ -54,18 +54,42 @@ export function NewExpense() {
   return <ExpenseForm group={group} />;
 }
 
-function ExpenseForm({ group }: { group: GroupDetail }) {
+export function EditExpense() {
+  const { groupId: rawGroupId, expenseId: rawExpenseId } = useParams();
+  const groupId = Number(rawGroupId);
+  const expenseId = Number(rawExpenseId);
+  const groupState = useData(() => api.group(groupId), [groupId]);
+  const expenseState = useData(() => api.expense(groupId, expenseId), [groupId, expenseId]);
+  const back = `/grupos/${groupId}/despesas/${expenseId}`;
+  if ((groupState.loading && !groupState.data) || (expenseState.loading && !expenseState.data)) {
+    return <main className="screen"><TopBar title="Editar despesa" back={back} /><Loading /></main>;
+  }
+  const error = groupState.error ?? expenseState.error;
+  if (error || !groupState.data || !expenseState.data) {
+    return <main className="screen"><TopBar title="Editar despesa" back={back} /><ErrorState message={error ?? ''} retry={() => { groupState.reload(); expenseState.reload(); }} /></main>;
+  }
+  return <ExpenseForm group={groupState.data} existing={expenseState.data} />;
+}
+
+function amountInput(cents: number) {
+  return (cents / 100).toFixed(2).replace('.', ',');
+}
+
+function ExpenseForm({ group, existing }: { group: GroupDetail; existing?: ExpenseDetail }) {
   const navigate = useNavigate();
-  const [amountText, setAmountText] = useState('');
-  const [description, setDescription] = useState('');
-  const [category, setCategory] = useState<string>('geral');
-  const [spentOn, setSpentOn] = useState(() => new Date().toLocaleDateString('sv-SE'));
-  const [payerId, setPayerId] = useState<number | 'many'>(group.meMemberId);
-  const [payerAmounts, setPayerAmounts] = useState<Record<number, string>>({});
-  const [everyone, setEveryone] = useState(true);
-  const [mode, setMode] = useState<SplitMode>('equal');
-  const [included, setIncluded] = useState<Set<number>>(() => new Set(group.members.map((m) => m.id)));
-  const [values, setValues] = useState<Record<number, string>>({});
+  const [amountText, setAmountText] = useState(() => existing ? amountInput(existing.amountCents) : '');
+  const [description, setDescription] = useState(existing?.description ?? '');
+  const [category, setCategory] = useState<string>(existing?.category ?? 'geral');
+  const [spentOn, setSpentOn] = useState(existing?.spentOn ?? new Date().toLocaleDateString('sv-SE'));
+  const [payerId, setPayerId] = useState<number | 'many'>(() => existing?.payers.length === 1 ? existing.payers[0].memberId : existing ? 'many' : group.meMemberId);
+  const [payerAmounts, setPayerAmounts] = useState<Record<number, string>>(() => Object.fromEntries((existing?.payers ?? []).map((p) => [p.memberId, amountInput(p.cents)])));
+  const [everyone, setEveryone] = useState(existing?.everyone ?? true);
+  const [mode, setMode] = useState<SplitMode>(existing?.splitMode ?? 'equal');
+  const [included, setIncluded] = useState<Set<number>>(() => new Set(existing ? existing.shares.map((s) => s.memberId) : group.members.map((m) => m.id)));
+  const [values, setValues] = useState<Record<number, string>>(() => Object.fromEntries((existing?.shares ?? []).map((s) => [
+    s.memberId,
+    existing?.splitMode === 'exact' ? amountInput(s.cents) : existing?.splitMode === 'percent' ? String(s.value / 100) : String(s.value),
+  ])));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -115,7 +139,7 @@ function ExpenseForm({ group }: { group: GroupDetail }) {
     setBusy(true);
     setError('');
     try {
-      const { id } = await api.createExpense(group.id, {
+      const request = {
         description,
         amountCents,
         spentOn,
@@ -124,8 +148,14 @@ function ExpenseForm({ group }: { group: GroupDetail }) {
         splitMode: everyone ? 'equal' : mode,
         everyone,
         participants: everyone ? [] : entries,
-      });
-      navigate(`/grupos/${group.id}/despesas/${id}`, { replace: true });
+      };
+      if (existing) {
+        await api.updateExpense(group.id, existing.id, request);
+        navigate(`/grupos/${group.id}/despesas/${existing.id}`, { replace: true });
+      } else {
+        const { id } = await api.createExpense(group.id, request);
+        navigate(`/grupos/${group.id}/despesas/${id}`, { replace: true });
+      }
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -135,7 +165,14 @@ function ExpenseForm({ group }: { group: GroupDetail }) {
   const word = MODES.find((m) => m.mode === mode)!.word;
   return (
     <main className="screen">
-      <TopBar title="Nova despesa" back={`/grupos/${group.id}`} />
+      <TopBar title={existing ? 'Editar despesa' : 'Nova despesa'} back={existing ? `/grupos/${group.id}/despesas/${existing.id}` : `/grupos/${group.id}`} />
+      {!existing && (
+        <div style={{ padding: '12px 20px 0' }}>
+          <Link className="btn outline" to={`/grupos/${group.id}/recibos/importar`}>
+            <Icon name="camera" size={18} /> Ler foto de recibo com IA
+          </Link>
+        </div>
+      )}
       <form className="content" onSubmit={submit} id="expense-form">
         <label style={{ textAlign: 'center', display: 'block' }}>
           <span style={{ fontSize: 13, color: 'var(--mudo)' }}>Quanto foi?</span>
@@ -285,7 +322,7 @@ function ExpenseForm({ group }: { group: GroupDetail }) {
           <span className="muted">{group.name}</span>
         </div>
         <button className="btn" form="expense-form" disabled={!ready || busy}>
-          {busy ? 'Salvando…' : 'Salvar despesa'}
+          {busy ? 'Salvando…' : existing ? 'Salvar alterações' : 'Salvar despesa'}
         </button>
       </div>
     </main>

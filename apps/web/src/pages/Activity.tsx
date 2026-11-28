@@ -13,6 +13,7 @@ const FILTERS = [
 
 const ICON: Record<ActivityItem['kind'], { text: string; bg: string; fg: string }> = {
   expense_added: { text: '+', bg: 'var(--limao)', fg: 'var(--mata)' },
+  expense_edited: { text: '✎', bg: '#DDE9F8', fg: '#244F86' },
   expense_deleted: { text: '−', bg: 'var(--deve-fundo)', fg: 'var(--deve)' },
   settlement_added: { text: '✓', bg: 'var(--recebe-fundo)', fg: 'var(--recebe)' },
   comment_added: { text: '“', bg: '#DDE9F8', fg: '#244F86' },
@@ -27,7 +28,7 @@ export function Activity() {
     filter === 'all'
       ? true
       : filter === 'expense'
-        ? a.kind === 'expense_added' || a.kind === 'expense_deleted'
+        ? a.kind === 'expense_added' || a.kind === 'expense_edited' || a.kind === 'expense_deleted'
         : filter === 'payment'
           ? a.kind === 'settlement_added'
           : a.kind === 'comment_added' || a.kind === 'member_joined' || a.kind === 'group_created',

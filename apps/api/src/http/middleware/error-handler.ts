@@ -11,6 +11,7 @@ const STATUS_BY_KIND: Record<DomainErrorKind, ContentfulStatusCode> = {
   notFound: 404,
   conflict: 409,
   tooMany: 429,
+  unavailable: 503,
 };
 
 /** Maps domain errors to JSON responses; unexpected errors become a generic friendly 500. */

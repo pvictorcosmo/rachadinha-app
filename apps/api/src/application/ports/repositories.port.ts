@@ -37,6 +37,7 @@ export interface GroupRepository {
 
 export interface ExpenseRepository {
   create(expense: NewExpense): Promise<Expense>;
+  update(expense: Expense): Promise<boolean>;
   findById(id: number): Promise<Expense | null>;
   /** Active (not deleted) expenses of a group, newest first. */
   listByGroup(groupId: number): Promise<Expense[]>;
@@ -65,4 +66,34 @@ export interface BotStateRepository {
   savePending(userId: number, command: string, at: string): Promise<number>;
   /** Returns the command once (if created after `createdAfter`), then it is marked as used. */
   takePending(id: number, userId: number, usedAt: string, createdAfter: string): Promise<string | null>;
+}
+
+export interface PushSubscriptionRecord {
+  endpoint: string;
+  subscription: string;
+}
+
+export interface PushSubscriptionRepository {
+  save(userId: number, endpoint: string, subscription: string, updatedAt: string): Promise<void>;
+  listForUser(userId: number): Promise<PushSubscriptionRecord[]>;
+  remove(userId: number, endpoint: string): Promise<void>;
+  removeEndpoint(endpoint: string): Promise<void>;
+}
+
+export interface ReceiptRecord {
+  id: string;
+  groupId: number;
+  memberId: number;
+  objectKey: string;
+  mimeType: string;
+  createdAt: string;
+}
+
+export interface ReceiptRepository {
+  create(receipt: ReceiptRecord): Promise<void>;
+  find(id: string): Promise<ReceiptRecord | null>;
+  linkExpense(receiptId: string, expenseId: number): Promise<void>;
+  forExpense(expenseId: number): Promise<ReceiptRecord | null>;
+  delete(id: string): Promise<ReceiptRecord | null>;
+  listForGroup(groupId: number): Promise<ReceiptRecord[]>;
 }

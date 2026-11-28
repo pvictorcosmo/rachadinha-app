@@ -4,9 +4,12 @@ import type {
   ExpenseRepository,
   GroupRepository,
   LoginAttemptRepository,
+  PushSubscriptionRepository,
+  ReceiptRepository,
   SettlementRepository,
   UserRepository,
 } from './repositories.port';
+import type { ReceiptItem } from '@rachadinha/shared';
 import type { WhatsAppGateway } from './whatsapp.port';
 
 export interface Hasher {
@@ -46,6 +49,23 @@ export interface Secrets {
   whatsappAppSecret: string;
   /** Names of the approved WhatsApp templates (see docs/04-WHATSAPP.md). */
   templates: { expenseNotice: string };
+  resendApiKey: string;
+  resendFromEmail: string;
+  vapidPublicKey: string;
+  vapidPrivateKey: string;
+  vapidSubject: string;
+}
+
+export interface NotificationGateway {
+  sendEmail(to: string, subject: string, text: string): Promise<void>;
+  sendPush(subscription: { endpoint: string; expirationTime: number | null; keys: { p256dh: string; auth: string } }, data: Record<string, string>): Promise<number>;
+}
+
+export interface ReceiptGateway {
+  store(key: string, bytes: Uint8Array, mimeType: string): Promise<void>;
+  read(key: string): Promise<{ body: ReadableStream; mimeType: string } | null>;
+  delete(key: string): Promise<void>;
+  extract(bytes: Uint8Array, mimeType: string): Promise<ReceiptItem[]>;
 }
 
 /** Everything a use case can touch. Built in infrastructure/container.ts; replaced piece by piece in tests. */
@@ -57,6 +77,10 @@ export interface Dependencies {
   settlements: SettlementRepository;
   activity: ActivityRepository;
   botState: BotStateRepository;
+  pushSubscriptions: PushSubscriptionRepository;
+  receipts: ReceiptRepository;
+  notifications: NotificationGateway;
+  receiptGateway: ReceiptGateway;
   whatsapp: WhatsAppGateway;
   hasher: Hasher;
   passwords: PasswordHasher;

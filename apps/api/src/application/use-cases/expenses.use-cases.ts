@@ -23,17 +23,13 @@ const SPLIT_MESSAGES = {
   percentMismatch: MESSAGES.splitPercentMismatch,
 } as const;
 
-/**
- * Adds an expense. With `everyone`, the split is equal among all members and follows the member list
- * over time (people who join later take part too); `participants` is then ignored.
- */
-export async function createExpense(
+async function prepareExpense(
   deps: Dependencies,
   user: User,
   groupId: number,
   request: CreateExpenseRequest,
-  source: Expense['source'] = 'app',
-): Promise<{ expense: Expense; members: Member[]; me: Member }> {
+  source: Expense['source'],
+) {
   const { members, me } = await loadLedger(deps, user, groupId);
   const memberIds = new Set(members.map((m) => m.id));
   const description = request.description?.trim().replace(/\s+/g, ' ').slice(0, 80);
@@ -56,30 +52,87 @@ export async function createExpense(
   }
 
   const spentOn = /^\d{4}-\d{2}-\d{2}$/.test(request.spentOn ?? '') ? request.spentOn! : today(deps);
+  const date = new Date(`${spentOn}T00:00:00.000Z`);
+  if (date.toISOString().slice(0, 10) !== spentOn) throw invalid('Confira a data da despesa.', 'spentOn');
   const category = (CATEGORIES as readonly string[]).includes(request.category ?? '') ? request.category! : 'geral';
+  return {
+    members,
+    me,
+    values: {
+      description,
+      amountCents: request.amountCents,
+      category,
+      spentOn,
+      splitMode: everyone ? ('equal' as const) : request.splitMode,
+      everyone,
+      source,
+      payers,
+      participants: participants.map((p) => ({ memberId: p.memberId, value: request.splitMode === 'equal' ? 1 : p.value })),
+    },
+  };
+}
+
+/**
+ * Adds an expense. With `everyone`, the split is equal among all members and follows the member list
+ * over time (people who join later take part too); `participants` is then ignored.
+ */
+export async function createExpense(
+  deps: Dependencies,
+  user: User,
+  groupId: number,
+  request: CreateExpenseRequest,
+  source: Expense['source'] = 'app',
+): Promise<{ expense: Expense; members: Member[]; me: Member }> {
+  const { members, me, values } = await prepareExpense(deps, user, groupId, request, source);
+  if (request.receiptId) {
+    const receipt = await deps.receipts.find(request.receiptId);
+    if (!receipt || receipt.groupId !== groupId || receipt.memberId !== me.id) throw notFound('Este recibo não está disponível para este grupo.', 'receipt');
+  }
   const now = deps.clock.now().toISOString();
   const expense = await deps.expenses.create({
     groupId,
-    description,
-    amountCents: request.amountCents,
-    category,
-    spentOn,
-    splitMode: everyone ? 'equal' : request.splitMode,
-    everyone,
+    ...values,
     source,
     createdByMember: me.id,
     createdAt: now,
-    payers,
-    participants: participants.map((p) => ({ memberId: p.memberId, value: request.splitMode === 'equal' ? 1 : p.value })),
   });
+  if (request.receiptId) await deps.receipts.linkExpense(request.receiptId, expense.id);
   await deps.activity.add({
     groupId,
     memberId: me.id,
     kind: 'expense_added',
-    data: { expenseId: expense.id, description, amountCents: expense.amountCents, effects: effectsMap({ payers, shares: sharesOf(expense, members) }) },
+    data: { expenseId: expense.id, description: expense.description, amountCents: expense.amountCents, effects: effectsMap({ payers: values.payers, shares: sharesOf(expense, members) }) },
     createdAt: now,
   });
   return { expense, members, me };
+}
+
+export async function updateExpense(deps: Dependencies, user: User, groupId: number, expenseId: number, request: CreateExpenseRequest) {
+  const current = await deps.expenses.findById(expenseId);
+  if (!current || current.groupId !== groupId || current.deletedAt) throw notFound(MESSAGES.expenseNotFound, 'expense');
+  const { members, me, values } = await prepareExpense(deps, user, groupId, request, current.source);
+  const updated: Expense = { ...current, ...values };
+  if (!(await deps.expenses.update(updated))) throw notFound(MESSAGES.expenseNotFound, 'expense');
+
+  const before = effectsMap({ payers: current.payers, shares: sharesOf(current, members) });
+  const after = effectsMap({ payers: updated.payers, shares: sharesOf(updated, members) });
+  const effects = Object.fromEntries(
+    members.map((member) => [String(member.id), (after[String(member.id)] ?? 0) - (before[String(member.id)] ?? 0)]).filter(([, effect]) => effect !== 0),
+  );
+  await deps.activity.add({
+    groupId,
+    memberId: me.id,
+    kind: 'expense_edited',
+    data: {
+      expenseId,
+      description: updated.description,
+      oldDescription: current.description,
+      amountCents: updated.amountCents,
+      oldAmountCents: current.amountCents,
+      effects,
+    },
+    createdAt: deps.clock.now().toISOString(),
+  });
 }
 
 export async function expenseDetail(deps: Dependencies, user: User, groupId: number, expenseId: number): Promise<ExpenseDetail> {
@@ -97,6 +150,7 @@ export async function expenseDetail(deps: Dependencies, user: User, groupId: num
     category: expense.category,
     splitMode: expense.splitMode,
     everyone: expense.everyone,
+    receiptId: (await deps.receipts.forExpense(expense.id))?.id,
     source: expense.source,
     createdByName: nameOf(expense.createdByMember),
     createdAt: expense.createdAt,
