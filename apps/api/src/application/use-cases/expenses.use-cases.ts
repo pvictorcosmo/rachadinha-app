@@ -1,6 +1,7 @@
 import {
   buildPixCopyPaste,
   CATEGORIES,
+  formatItemName,
   SPLIT_MODES,
   validateSplit,
   type CreateExpenseRequest,
@@ -32,7 +33,7 @@ async function prepareExpense(
 ) {
   const { members, me } = await loadLedger(deps, user, groupId);
   const memberIds = new Set(members.map((m) => m.id));
-  const description = request.description?.trim().replace(/\s+/g, ' ').slice(0, 80);
+  const description = formatItemName(request.description ?? '').slice(0, 80);
   if (!description) throw invalid('Diga o que foi a despesa.', 'description');
   if (!Number.isSafeInteger(request.amountCents) || request.amountCents <= 0) throw invalid('Digite um valor maior que zero.', 'amount');
   const quantity = request.quantity ?? 1;

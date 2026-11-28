@@ -166,3 +166,19 @@ describe('pix', () => {
     expect(crc16(code.slice(0, -4))).toBe(code.slice(-4));
   });
 });
+
+describe('item names', () => {
+  it('writes every item the same way', async () => {
+    const { formatItemName } = await import('../src');
+    expect(formatItemName('peito de frango')).toBe('Peito de Frango');
+    expect(formatItemName('  PEITO   DE FRANGO ')).toBe('Peito de Frango');
+    expect(formatItemName('conta de luz e água')).toBe('Conta de Luz e Água');
+    expect(formatItemName('café da manhã')).toBe('Café da Manhã');
+    expect(formatItemName('de volta pra casa')).toBe('De Volta pra Casa');
+    expect(formatItemName('coca cola 2l')).toBe('Coca Cola 2l');
+    expect(formatItemName('pão-de-queijo')).toBe('Pão-de-Queijo');
+    expect(formatItemName('pedido no iFood')).toBe('Pedido no iFood');
+    expect(formatItemName('TV da sala')).toBe('TV da Sala');
+    expect(formatItemName('Conta de luz · Enel')).toBe('Conta de Luz · Enel');
+  });
+});

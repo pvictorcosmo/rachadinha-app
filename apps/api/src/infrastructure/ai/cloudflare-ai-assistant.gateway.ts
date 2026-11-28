@@ -1,9 +1,8 @@
-import { CATEGORIES, formatBRL, type ExpenseDraftResponse } from '@rachadinha/shared';
+import { CATEGORIES, formatBRL, formatItemName, type ExpenseDraftResponse } from '@rachadinha/shared';
 import type { AiAssistantGateway } from '../../application/ports/dependencies';
 import { DomainError } from '../../domain/domain-error';
 
 const MODEL = '@cf/meta/llama-4-scout-17b-16e-instruct';
-const SMALL_DESCRIPTION_WORDS = new Set(['a', 'as', 'da', 'das', 'de', 'do', 'dos', 'e']);
 
 function responseText(output: unknown) {
   const response = (output as { response?: unknown } | null)?.response;
@@ -32,14 +31,7 @@ function normalizeDescription(description: string): string {
     .replace(/^\d+(?:[.,]\d+)?\s+(?=[\p{L}])/u, '')
     .replace(/\s+\d+\s*(?:unidades?|unid\.?|und)$/i, '')
     .slice(0, 80);
-  return cleaned
-    .toLocaleLowerCase('pt-BR')
-    .split(' ')
-    .map((word, index) => {
-      if (index > 0 && SMALL_DESCRIPTION_WORDS.has(word)) return word;
-      return word.replace(/(^|[-/])([\p{L}])/gu, (_match, separator: string, letter: string) => `${separator}${letter.toLocaleUpperCase('pt-BR')}`);
-    })
-    .join(' ');
+  return formatItemName(cleaned);
 }
 
 function parseDraft(

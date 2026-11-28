@@ -46,3 +46,37 @@ export function phoneVariants(phone: string): string[] {
   if (local.length === 8 && /^[6-9]/.test(local)) return [d, `55${ddd}9${local}`];
   return [d];
 }
+
+/** Little words that stay in lower case inside a name ("Peito de Frango", "Conta de Luz e Água"). */
+const SMALL_WORDS = new Set(['a', 'à', 'ao', 'aos', 'as', 'às', 'com', 'da', 'das', 'de', 'do', 'dos', 'e', 'em', 'na', 'nas', 'no', 'nos', 'o', 'os', 'ou', 'para', 'pra', 'por', 'sem']);
+
+function capitalizeWord(word: string, first: boolean): string {
+  // Words with their own casing stay as typed: "iFood", "TV", "McDonald's".
+  if (/\p{Ll}/u.test(word) && /\p{Lu}/u.test(word.slice(1))) return word;
+  if (/^\p{Lu}{2,}$/u.test(word)) return word;
+  // Measures and numbers stay as typed: "2l", "500g", "99".
+  if (/^\d/.test(word)) return word;
+  const lower = word.toLocaleLowerCase('pt-BR');
+  if (!first && SMALL_WORDS.has(lower)) return lower;
+  // "pão-de-queijo" → "Pão-de-Queijo": each part, little words included, follows the same rule.
+  return lower
+    .split(/([-/])/)
+    .map((part, i) => (i > 0 && SMALL_WORDS.has(part)) || part === '-' || part === '/' ? part : part.replace(/^(\P{L}*)(\p{L})/u, (_m, before: string, letter: string) => before + letter.toLocaleUpperCase('pt-BR')))
+    .join('');
+}
+
+/**
+ * Standard way to write what was bought: "peito de frango" → "Peito de Frango",
+ * "PEITO DE FRANGO" → "Peito de Frango", "conta de luz e água" → "Conta de Luz e Água".
+ * Same rule for the app form, the AI, the WhatsApp bot and receipts.
+ */
+export function formatItemName(raw: string): string {
+  let text = raw.trim().replace(/\s+/g, ' ');
+  // Everything in capitals (caps lock, receipts) is read as plain text first.
+  const letters = text.replace(/[^\p{L}]/gu, '');
+  if (letters.length >= 4 && letters === letters.toLocaleUpperCase('pt-BR')) text = text.toLocaleLowerCase('pt-BR');
+  return text
+    .split(' ')
+    .map((word, index) => capitalizeWord(word, index === 0))
+    .join(' ');
+}

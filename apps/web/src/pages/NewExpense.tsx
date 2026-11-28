@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
-import { CATEGORIES, computeShares, formatBRL, parseAmountToCents, validateSplit, type ExpenseDetail, type GroupDetail, type SplitMode } from '@rachadinha/shared';
+import { CATEGORIES, computeShares, formatBRL, formatItemName, parseAmountToCents, validateSplit, type ExpenseDetail, type GroupDetail, type SplitMode } from '@rachadinha/shared';
 import { api } from '../lib/api';
 import { Avatar, ErrorState, Icon, Loading, TopBar, useData } from '../ui/kit';
 
@@ -161,7 +161,7 @@ function ExpenseForm({ group, existing }: { group: GroupDetail; existing?: Expen
     setError('');
     try {
       const request = {
-        description,
+        description: formatItemName(description),
         amountCents,
         quantity,
         unitPriceCents: priceMode === 'unit' ? enteredCents : null,
@@ -347,7 +347,7 @@ function ExpenseForm({ group, existing }: { group: GroupDetail; existing?: Expen
               <span className="sub" style={{ display: 'block' }}>
                 Descrição
               </span>
-              <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Mercado, luz, pizza…" maxLength={80} style={{ width: '100%', border: 0, padding: 0, fontWeight: 600, fontSize: 16, background: 'transparent', outline: 'none' }} />
+              <input value={description} onChange={(e) => setDescription(e.target.value)} onBlur={() => setDescription(formatItemName(description))} autoCapitalize="words" placeholder="Mercado, luz, pizza…" maxLength={80} style={{ width: '100%', border: 0, padding: 0, fontWeight: 600, fontSize: 16, background: 'transparent', outline: 'none' }} />
             </span>
           </label>
           <div className="row" style={{ flexWrap: 'wrap', gap: 8, fontSize: 15 }}>

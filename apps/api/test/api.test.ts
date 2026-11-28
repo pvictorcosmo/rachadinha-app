@@ -538,7 +538,7 @@ describe('expenses, payments and Pix', () => {
       method: 'PATCH',
       cookie: ana,
       json: {
-        description: 'Compra corrigida',
+        description: 'Compra Corrigida',
         amountCents: 12000,
         spentOn: '2026-03-01',
         category: 'mercado',
@@ -554,7 +554,7 @@ describe('expenses, payments and Pix', () => {
     expect(updated.status).toBe(200);
     const detail = await h.call(`/groups/${group.id}/expenses/${created.data.id}`, { cookie: victor });
     expect(detail.data).toMatchObject({
-      description: 'Compra corrigida',
+      description: 'Compra Corrigida',
       amountCents: 12000,
       spentOn: '2026-03-01',
       category: 'mercado',
@@ -565,7 +565,7 @@ describe('expenses, payments and Pix', () => {
     expect((await h.call<GroupDetail>(`/groups/${group.id}`, { cookie: victor })).data.myBalanceCents).toBe(-7000);
     const activity = (await h.call<any[]>('/activity', { cookie: victor })).data;
     expect(activity[0]).toMatchObject({ kind: 'expense_edited', actorName: 'Ana Lima', myEffectCents: -12000 });
-    expect(activity[0].text).toContain('Compra corrigida');
+    expect(activity[0].text).toContain('Compra Corrigida');
     expect(activity[0].text).toContain('120,00');
   });
 
