@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { formatPhone, PERSON_EMOJIS, type PixKeyType } from '@rachadinha/shared';
+import { formatPhone, PERSON_ICONS, type PixKeyType } from '@rachadinha/shared';
 import { api } from '../lib/api';
 import { useSession } from '../lib/session';
 import { Avatar, TabBar, useData, useToast } from '../ui/kit';
@@ -185,11 +185,11 @@ export function Account() {
           name={user.name}
           me
           photoUrl={user.avatarUrl}
-          emoji={user.avatarEmoji}
-          emojis={PERSON_EMOJIS}
+          icon={user.avatarIcon}
+          icons={PERSON_ICONS}
           onPhoto={async (photo) => setUser((await api.setMyPhoto(photo)).user)}
           onRemovePhoto={async () => setUser((await api.removeMyPhoto()).user)}
-          onEmoji={async (avatarEmoji) => setUser((await api.updateMe({ avatarEmoji })).user)}
+          onIcon={async (avatarIcon) => setUser((await api.updateMe({ avatarIcon })).user)}
         />
 
         {user.isGuest && (

@@ -25,7 +25,7 @@ export function PickGroupForExpense() {
           <div className="card flush">
             {data.groups.map((g) => (
               <Link key={g.id} to={`/grupos/${g.id}/nova-despesa`} className="row">
-                <Avatar name={g.name} square photo={g.imageUrl} emoji={g.emoji} />
+                <Avatar name={g.name} square photo={g.imageUrl} icon={g.icon} />
                 <span className="grow">
                   <span className="title">{g.name}</span>
                   <span className="sub">{g.memberCount} pessoas</span>

@@ -16,7 +16,7 @@ export interface User {
   guestPasswordHash: string | null;
   /** Token of the photo in the photos table. */
   avatarPhoto: string | null;
-  avatarEmoji: string | null;
+  avatarIcon: string | null;
   createdAt: string;
 }
 
@@ -32,7 +32,7 @@ export interface Group {
   inviteToken: string;
   simplifyDebts: boolean;
   photo: string | null;
-  emoji: string | null;
+  icon: string | null;
   createdBy: number;
   createdAt: string;
 }

@@ -81,9 +81,9 @@ export function InvitePage() {
     <main className="screen">
       <div className="dark" style={{ background: 'var(--hero)', color: '#fff', padding: '24px 24px 30px', borderRadius: '0 0 28px 28px' }}>
         <Logo size={24} onDark />
-        {(data.groupImageUrl || data.groupEmoji) && (
+        {(data.groupImageUrl || data.groupIcon) && (
           <div style={{ marginTop: 22 }}>
-            <Avatar name={data.groupName} size="lg" square photo={data.groupImageUrl} emoji={data.groupEmoji} />
+            <Avatar name={data.groupName} size="lg" square photo={data.groupImageUrl} icon={data.groupIcon} />
           </div>
         )}
         <p style={{ margin: '22px 0 4px', fontSize: 15, color: '#C9DAD1' }}>{data.invitedBy ? `${data.invitedBy} chamou você para` : 'Você foi chamado para'}</p>

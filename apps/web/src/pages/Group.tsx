@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { formatBRL, GROUP_EMOJIS, type ExpenseListItem } from '@rachadinha/shared';
+import { formatBRL, GROUP_ICONS, type ExpenseListItem } from '@rachadinha/shared';
 import { api } from '../lib/api';
 import { Avatar, ErrorState, Icon, Loading, shortDate, TopBar, useData, useToast } from '../ui/kit';
 import { AvatarPicker } from '../ui/AvatarPicker';
@@ -102,7 +102,7 @@ export function GroupPage() {
       />
       <div style={{ padding: '4px 20px 0' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <Avatar name={group.name} square photo={group.imageUrl} emoji={group.emoji} />
+          <Avatar name={group.name} square photo={group.imageUrl} icon={group.icon} />
           <h1 className="page-title" style={{ fontSize: 28, minWidth: 0 }}>
             {group.name}
           </h1>
@@ -132,8 +132,8 @@ export function GroupPage() {
               name={group.name}
               square
               photoUrl={group.imageUrl}
-              emoji={group.emoji}
-              emojis={GROUP_EMOJIS}
+              icon={group.icon}
+              icons={GROUP_ICONS}
               onPhoto={async (photo) => {
                 await api.setGroupPhoto(groupId, photo);
                 reload();
@@ -142,8 +142,8 @@ export function GroupPage() {
                 await api.removeGroupPhoto(groupId);
                 reload();
               }}
-              onEmoji={async (emoji) => {
-                await api.updateGroup(groupId, { emoji });
+              onIcon={async (icon) => {
+                await api.updateGroup(groupId, { icon });
                 reload();
               }}
             />

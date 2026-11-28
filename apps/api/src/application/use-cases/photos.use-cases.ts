@@ -1,4 +1,4 @@
-import { normalizeEmoji, PHOTO_MAX_BYTES, PHOTO_TOKEN_PATTERN, sniffPhoto } from '@rachadinha/shared';
+import { isAvatarIcon, PHOTO_MAX_BYTES, PHOTO_TOKEN_PATTERN, sniffPhoto } from '@rachadinha/shared';
 import { invalid, notFound } from '../../domain/domain-error';
 import type { Group, User } from '../../domain/entities';
 import { MESSAGES } from '../../domain/messages';
@@ -30,10 +30,11 @@ async function storePhoto(deps: Dependencies, bytes: Uint8Array): Promise<string
   return token;
 }
 
-export function cleanEmoji(raw: string | null | undefined): string | null {
-  const emoji = normalizeEmoji(raw);
-  if (emoji === 'invalid') throw invalid('Escolha um emoji só.', 'emoji');
-  return emoji;
+/** One of the app icons (AVATAR_ICONS) or null for the initials. */
+export function cleanIcon(raw: string | null | undefined): string | null {
+  if (raw === null || raw === undefined || raw === '') return null;
+  if (!isAvatarIcon(raw)) throw invalid('Escolha um dos ícones da lista.', 'icon');
+  return raw;
 }
 
 export async function setMyPhoto(deps: Dependencies, user: User, bytes: Uint8Array) {
@@ -50,7 +51,7 @@ export async function removeMyPhoto(deps: Dependencies, user: User) {
   return updated;
 }
 
-/** Any member can change the group photo or emoji (like the cover of a WhatsApp group). */
+/** Any member can change the group photo or icon (like the cover of a WhatsApp group). */
 async function groupForMember(deps: Dependencies, user: User, groupId: number): Promise<Group> {
   if (user.guestGroupId !== null && user.guestGroupId !== groupId) throw notFound(MESSAGES.groupNotFound, 'group');
   const group = await deps.groups.findById(groupId);
@@ -73,11 +74,6 @@ export async function removeGroupPhoto(deps: Dependencies, user: User, groupId: 
   if (!group.photo) return;
   await deps.groups.update(groupId, { photo: null });
   await deps.photos.delete(group.photo);
-}
-
-export async function setGroupEmoji(deps: Dependencies, user: User, groupId: number, raw: string | null) {
-  await groupForMember(deps, user, groupId);
-  await deps.groups.update(groupId, { emoji: cleanEmoji(raw) });
 }
 
 export async function readPhoto(deps: Dependencies, token: string) {

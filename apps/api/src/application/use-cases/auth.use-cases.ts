@@ -3,7 +3,7 @@ import { conflict, invalid, tooMany, unauthenticated } from '../../domain/domain
 import type { User } from '../../domain/entities';
 import { MESSAGES } from '../../domain/messages';
 import type { Dependencies } from '../ports/dependencies';
-import { cleanEmoji } from './photos.use-cases';
+import { cleanIcon } from './photos.use-cases';
 
 /**
  * Login with e-mail and password (no external service, no cost) or "Entrar com Google" when configured.
@@ -25,7 +25,7 @@ export function toUserView(user: User): UserView {
     hasPassword: !!user.passwordHash,
     isGuest: user.guestGroupId !== null,
     avatarUrl: photoUrl(user.avatarPhoto),
-    avatarEmoji: user.avatarEmoji,
+    avatarIcon: user.avatarIcon,
   };
 }
 
@@ -160,7 +160,7 @@ export async function requireUser(deps: Dependencies, token: string | undefined)
 export async function updateProfile(
   deps: Dependencies,
   user: User,
-  changes: { name?: string; pixKey?: string | null; pixKeyType?: PixKeyType | null; phone?: string | null; avatarEmoji?: string | null },
+  changes: { name?: string; pixKey?: string | null; pixKeyType?: PixKeyType | null; phone?: string | null; avatarIcon?: string | null },
 ) {
   const name = changes.name === undefined ? undefined : cleanName(changes.name);
   if (name === '') throw invalid(MESSAGES.nameRequired, 'nameRequired');
@@ -176,6 +176,6 @@ export async function updateProfile(
     ...(name ? { name } : {}),
     ...(pixKey !== undefined ? { pixKey, pixKeyType: pixKey ? (changes.pixKeyType ?? null) : null } : {}),
     ...(phone !== undefined ? { phone } : {}),
-    ...(changes.avatarEmoji !== undefined ? { avatarEmoji: cleanEmoji(changes.avatarEmoji) } : {}),
+    ...(changes.avatarIcon !== undefined ? { avatarIcon: cleanIcon(changes.avatarIcon) } : {}),
   });
 }

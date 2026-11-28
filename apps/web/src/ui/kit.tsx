@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { formatBRL, initials } from '@rachadinha/shared';
+import { AVATAR_ICONS, formatBRL, initials, isAvatarIcon, type AvatarIcon } from '@rachadinha/shared';
 
 /** Small building blocks shared by every screen (Mata e Limão palette, see styles.css). */
 
@@ -54,8 +54,8 @@ const AVATAR_COLORS = [
 ] as const;
 
 /**
- * Photo first, then emoji, then initials on a color picked from the name.
- * `of` takes anything with avatarUrl / avatarEmoji (a member, a friend, the logged user).
+ * Photo first, then one of the app icons, then initials on a color picked from the name.
+ * `of` takes anything with avatarUrl / avatarIcon (a member, a friend, the logged user).
  */
 export function Avatar({
   name,
@@ -63,7 +63,7 @@ export function Avatar({
   square = false,
   me = false,
   photo,
-  emoji,
+  icon,
   of,
 }: {
   name: string;
@@ -71,11 +71,11 @@ export function Avatar({
   square?: boolean;
   me?: boolean;
   photo?: string | null;
-  emoji?: string | null;
-  of?: { avatarUrl: string | null; avatarEmoji: string | null } | null;
+  icon?: string | null;
+  of?: { avatarUrl: string | null; avatarIcon: string | null } | null;
 }) {
   const url = photo ?? of?.avatarUrl ?? null;
-  const symbol = emoji ?? of?.avatarEmoji ?? null;
+  const iconKey = icon ?? of?.avatarIcon ?? null;
   const [broken, setBroken] = useState<string | null>(null);
   const hash = [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
   const [bg, fg] = me ? AVATAR_COLORS[0] : AVATAR_COLORS[1 + (hash % (AVATAR_COLORS.length - 1))];
@@ -87,10 +87,26 @@ export function Avatar({
       </span>
     );
   }
+  if (isAvatarIcon(iconKey)) {
+    return (
+      <span className={`${className} with-icon ${me ? 'mine' : ''}`} aria-hidden="true">
+        <AvatarGlyph icon={iconKey} />
+      </span>
+    );
+  }
   return (
-    <span className={`${className} ${symbol ? 'emoji' : ''}`} style={{ background: bg, color: fg }} aria-hidden="true">
-      {symbol ?? initials(name)}
+    <span className={className} style={{ background: bg, color: fg }} aria-hidden="true">
+      {initials(name)}
     </span>
+  );
+}
+
+/** One of the people/group icons, sized by the surrounding avatar or button (CSS). */
+export function AvatarGlyph({ icon }: { icon: AvatarIcon }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={AVATAR_ICONS[icon].path} />
+    </svg>
   );
 }
 

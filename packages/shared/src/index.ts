@@ -6,3 +6,4 @@ export * from './pix';
 export * from './split';
 export * from './text';
 export * from './avatar';
+export * from './avatar-icons';

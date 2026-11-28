@@ -5,9 +5,9 @@ import { MESSAGES } from '../../domain/messages';
 import type { Dependencies } from '../ports/dependencies';
 import { createSessionToken } from './auth.use-cases';
 import { effectOn, loadLedger } from './ledger.service';
-import { cleanEmoji } from './photos.use-cases';
+import { cleanIcon } from './photos.use-cases';
 
-const avatarOf = (u: User | null | undefined) => ({ avatarUrl: photoUrl(u?.avatarPhoto ?? null), avatarEmoji: u?.avatarEmoji ?? null });
+const avatarOf = (u: User | null | undefined) => ({ avatarUrl: photoUrl(u?.avatarPhoto ?? null), avatarIcon: u?.avatarIcon ?? null });
 
 const cleanName = (name: string) => name.trim().replace(/\s+/g, ' ').slice(0, 60);
 const MIN_GUEST_PASSWORD_LENGTH = 8;
@@ -31,7 +31,7 @@ export async function createGroup(deps: Dependencies, user: User, request: Creat
   const now = deps.clock.now().toISOString();
   const others = [...new Set((request.memberNames ?? []).map(cleanName).filter(Boolean))].slice(0, 50);
   const group = await deps.groups.create(
-    { name, inviteToken: deps.random.token(10), simplifyDebts: true, photo: null, emoji: null, createdBy: user.id, createdAt: now },
+    { name, inviteToken: deps.random.token(10), simplifyDebts: true, photo: null, icon: null, createdBy: user.id, createdAt: now },
     [{ userId: user.id, name: user.name, joinedAt: now }, ...others.map((n) => ({ userId: null, name: n, joinedAt: now }))],
   );
   const me = (await deps.groups.members(group.id)).find((m) => m.userId === user.id)!;
@@ -39,7 +39,7 @@ export async function createGroup(deps: Dependencies, user: User, request: Creat
   return group;
 }
 
-export async function updateGroup(deps: Dependencies, user: User, groupId: number, changes: { name?: string; simplifyDebts?: boolean; emoji?: string | null }) {
+export async function updateGroup(deps: Dependencies, user: User, groupId: number, changes: { name?: string; simplifyDebts?: boolean; icon?: string | null }) {
   const { group } = await loadLedger(deps, user, groupId);
   if (changes.name !== undefined && group.createdBy !== user.id) throw forbidden(MESSAGES.groupOwnerOnly, 'groupOwnerOnly');
   const name = changes.name === undefined ? undefined : cleanName(changes.name);
@@ -47,7 +47,7 @@ export async function updateGroup(deps: Dependencies, user: User, groupId: numbe
   await deps.groups.update(groupId, {
     ...(name ? { name } : {}),
     ...(changes.simplifyDebts !== undefined ? { simplifyDebts: changes.simplifyDebts } : {}),
-    ...(changes.emoji !== undefined ? { emoji: cleanEmoji(changes.emoji) } : {}),
+    ...(changes.icon !== undefined ? { icon: cleanIcon(changes.icon) } : {}),
   });
 }
 
@@ -101,7 +101,7 @@ export async function groupDetail(deps: Dependencies, user: User, groupId: numbe
     id: group.id,
     name: group.name,
     imageUrl: photoUrl(group.photo),
-    emoji: group.emoji,
+    icon: group.icon,
     createdByMe: group.createdBy === user.id,
     inviteToken: group.inviteToken,
     simplifyDebts: group.simplifyDebts,
@@ -159,7 +159,7 @@ export async function home(deps: Dependencies, user: User): Promise<HomeResponse
       id: ledger.group.id,
       name: ledger.group.name,
       imageUrl: photoUrl(ledger.group.photo),
-      emoji: ledger.group.emoji,
+      icon: ledger.group.icon,
       memberCount: ledger.members.length,
       myBalanceCents: myBalance,
       lastActivity: await deps.activity.lastAt(ledger.group.id),
@@ -203,7 +203,7 @@ export async function viewInvite(deps: Dependencies, user: User | null, token: s
     groupId: group.id,
     groupName: group.name,
     groupImageUrl: photoUrl(group.photo),
-    groupEmoji: group.emoji,
+    groupIcon: group.icon,
     invitedBy: creator?.name ?? '',
     expenseCount: await deps.expenses.countByGroup(group.id),
     members: await Promise.all(

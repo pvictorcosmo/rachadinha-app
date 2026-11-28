@@ -14,8 +14,8 @@ Parecido com o Splitwise, pensado para o Brasil e para o celular.
 
 | Área | O que tem |
 |---|---|
-| Conta | Criar conta e entrar com e-mail e senha; "Entrar com Google" (opcional); trocar senha; nome; foto ou emoji (sem nenhum, aparecem as iniciais); chave Pix (celular, CPF, CNPJ, e-mail ou aleatória); aparência clara, escura ou automática |
-| Grupos | Criar com nomes de quem ainda não tem conta; editar nome; foto ou emoji do grupo (qualquer participante troca); link de convite; entrar como convidado escolhendo um nome ou informando outro e criando uma senha; recuperar o acesso com o mesmo link e senha; sair sem apagar o histórico; criador pode excluir grupo e seus dados; criar uma conta depois para participar de mais grupos |
+| Conta | Criar conta e entrar com e-mail e senha; "Entrar com Google" (opcional); trocar senha; nome; foto ou um dos ícones do app (sem nenhum, aparecem as iniciais); chave Pix (celular, CPF, CNPJ, e-mail ou aleatória); aparência clara, escura ou automática |
+| Grupos | Criar com nomes de quem ainda não tem conta; editar nome; foto ou ícone do grupo (qualquer participante troca); link de convite; entrar como convidado escolhendo um nome ou informando outro e criando uma senha; recuperar o acesso com o mesmo link e senha; sair sem apagar o histórico; criador pode excluir grupo e seus dados; criar uma conta depois para participar de mais grupos |
 | Despesas | Valor total, descrição, data, categoria e quantidade/preço por unidade opcionais; **todo o grupo**; dividir igual, por valores, por % ou por cotas; um ou vários pagadores; comentários; editar com registro na Atividade; rascunho por texto natural e foto de recibo com itens sugeridos por IA, sempre revisados antes de lançar; apagar |
 | Saldos | Por grupo e por pessoa (aba Amigos); explicar o saldo com IA usando despesas e acertos calculados pelo app e links para conferir os lançamentos; simplificar dívidas (liga/desliga por grupo) |
 | Acertos | Pagar com Pix copia e cola com o valor preenchido; quem deve confirma "Já paguei" ou "Paguei em dinheiro" para atualizar o saldo; lembrete manual por notificação push/PWA e e-mail |

@@ -9,8 +9,8 @@ export interface UserRepository {
   findGuestByGroupAndPasswordHash(groupId: number, passwordHash: string): Promise<User | null>;
   /** Matches any of the given phone forms (with or without the extra 9). Used by the WhatsApp bot. */
   findByPhones(phones: string[]): Promise<User | null>;
-  create(user: Omit<User, 'id' | 'avatarPhoto' | 'avatarEmoji'>): Promise<User>;
-  update(id: number, changes: Partial<Pick<User, 'name' | 'email' | 'pixKey' | 'pixKeyType' | 'phone' | 'passwordHash' | 'googleSub' | 'guestGroupId' | 'guestPasswordHash' | 'avatarPhoto' | 'avatarEmoji'>>): Promise<User>;
+  create(user: Omit<User, 'id' | 'avatarPhoto' | 'avatarIcon'>): Promise<User>;
+  update(id: number, changes: Partial<Pick<User, 'name' | 'email' | 'pixKey' | 'pixKeyType' | 'phone' | 'passwordHash' | 'googleSub' | 'guestGroupId' | 'guestPasswordHash' | 'avatarPhoto' | 'avatarIcon'>>): Promise<User>;
   deleteGuest(id: number): Promise<void>;
 }
 
@@ -24,7 +24,7 @@ export interface GroupRepository {
   create(group: Omit<Group, 'id'>, members: Omit<Member, 'id' | 'groupId'>[]): Promise<Group>;
   findById(id: number): Promise<Group | null>;
   findByInviteToken(token: string): Promise<Group | null>;
-  update(id: number, changes: Partial<Pick<Group, 'name' | 'simplifyDebts' | 'photo' | 'emoji'>>): Promise<void>;
+  update(id: number, changes: Partial<Pick<Group, 'name' | 'simplifyDebts' | 'photo' | 'icon'>>): Promise<void>;
   deleteGroup(id: number): Promise<void>;
   leaveGroup(groupId: number, userId: number): Promise<boolean>;
   members(groupId: number): Promise<Member[]>;

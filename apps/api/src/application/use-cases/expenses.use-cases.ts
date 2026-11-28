@@ -157,7 +157,7 @@ export async function expenseDetail(deps: Dependencies, user: User, groupId: num
   const avatars: ExpenseDetail['avatars'] = {};
   for (const m of members) {
     const memberUser = m.userId === null ? null : m.userId === user.id ? user : await deps.users.findById(m.userId);
-    if (memberUser && (memberUser.avatarPhoto || memberUser.avatarEmoji)) avatars[m.id] = { avatarUrl: photoUrl(memberUser.avatarPhoto), avatarEmoji: memberUser.avatarEmoji };
+    if (memberUser && (memberUser.avatarPhoto || memberUser.avatarIcon)) avatars[m.id] = { avatarUrl: photoUrl(memberUser.avatarPhoto), avatarIcon: memberUser.avatarIcon };
   }
   return {
     id: expense.id,

@@ -21,9 +21,9 @@ export interface UserView {
   pixKeyType: PixKeyType | null;
   hasPassword: boolean;
   isGuest: boolean;
-  /** Photo first, then emoji, then initials. */
+  /** Photo first, then icon, then initials. */
   avatarUrl: string | null;
-  avatarEmoji: string | null;
+  avatarIcon: string | null;
 }
 
 export interface MeResponse {
@@ -62,15 +62,15 @@ export interface UpdateMeRequest {
   pixKey?: string | null;
   pixKeyType?: PixKeyType | null;
   phone?: string | null;
-  /** One emoji, or null to go back to the initials. */
-  avatarEmoji?: string | null;
+  /** One icon, or null to go back to the initials. */
+  avatarIcon?: string | null;
 }
 
 export interface GroupSummary {
   id: number;
   name: string;
   imageUrl: string | null;
-  emoji: string | null;
+  icon: string | null;
   memberCount: number;
   myBalanceCents: number;
   lastActivity: string | null;
@@ -83,7 +83,7 @@ export interface FriendSummary {
   balanceCents: number;
   groupCount: number;
   avatarUrl: string | null;
-  avatarEmoji: string | null;
+  avatarIcon: string | null;
 }
 
 export interface HomeResponse {
@@ -106,7 +106,7 @@ export interface MemberView {
   hasPixKey: boolean;
   balanceCents: number;
   avatarUrl: string | null;
-  avatarEmoji: string | null;
+  avatarIcon: string | null;
 }
 
 export interface TransferView {
@@ -140,11 +140,11 @@ export interface SettlementListItem {
   createdAt: string;
 }
 
-/** Change a group: name (creator only), simplification, emoji (any member). */
+/** Change a group: name (creator only), simplification, icon (any member). */
 export interface UpdateGroupRequest {
   name?: string;
   simplifyDebts?: boolean;
-  emoji?: string | null;
+  icon?: string | null;
 }
 
 export interface PhotoResponse {
@@ -155,7 +155,7 @@ export interface GroupDetail {
   id: number;
   name: string;
   imageUrl: string | null;
-  emoji: string | null;
+  icon: string | null;
   createdByMe: boolean;
   inviteToken: string;
   simplifyDebts: boolean;
@@ -190,12 +190,12 @@ export interface CreateExpenseRequest {
 
 export interface AvatarView {
   avatarUrl: string | null;
-  avatarEmoji: string | null;
+  avatarIcon: string | null;
 }
 
 export interface ExpenseDetail {
   id: number;
-  /** Photo or emoji of each member who has one, by member id. */
+  /** Photo or icon of each member who has one, by member id. */
   avatars: Record<number, AvatarView>;
   groupId: number;
   description: string;
@@ -280,10 +280,10 @@ export interface InviteView {
   groupId: number;
   groupName: string;
   groupImageUrl: string | null;
-  groupEmoji: string | null;
+  groupIcon: string | null;
   invitedBy: string;
   expenseCount: number;
-  members: { id: number; name: string; hasAccount: boolean; claimed: boolean; avatarUrl: string | null; avatarEmoji: string | null }[];
+  members: { id: number; name: string; hasAccount: boolean; claimed: boolean; avatarUrl: string | null; avatarIcon: string | null }[];
   alreadyMember: boolean;
 }
 

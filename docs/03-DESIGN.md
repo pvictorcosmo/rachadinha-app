@@ -16,7 +16,11 @@ cartões brancos arredondados, botões em pílula, barra de ação fixa embaixo,
 | Recebe | `#1E7A4E` / fundo `#E3F3E9` | te devem, pago |
 | Deve | `#C24A24` / fundo `#FCE9E1` | você deve, apagar |
 
-Avatares: limão (você), e pastéis com texto escuro: `#FCE9E1/#8E3418`, `#DDE9F8/#244F86`, `#F2E6D3/#6E4A1E`, `#E7E2F6/#4E3F94`.
+Avatares, nesta ordem: foto; ícone do app; iniciais.
+- Iniciais: limão (você), e pastéis com texto escuro: `#FCE9E1/#8E3418`, `#DDE9F8/#244F86`, `#F2E6D3/#6E4A1E`, `#E7E2F6/#4E3F94`.
+- Ícone: traço Limão sobre Mata (Mata 2 no escuro); o seu, traço Mata sobre Limão, como o logo.
+  São 37 ícones de linha no mesmo traço dos ícones do app (`packages/shared/src/avatar-icons.ts`):
+  20 para pessoas (sol, lua, gato, foguete…) e 20 para grupos (casa, praia, viagem, bar, mercado…). Nada de emoji.
 Tokens em `apps/web/src/styles.css`.
 
 ## Tipografia

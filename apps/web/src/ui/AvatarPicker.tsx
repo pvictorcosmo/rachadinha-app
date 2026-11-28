@@ -1,9 +1,10 @@
 import { useId, useRef, useState } from 'react';
 import { preparePhoto } from '../lib/photo';
-import { Avatar, Icon, useToast } from './kit';
+import { AVATAR_ICONS, isAvatarIcon, type AvatarIcon } from '@rachadinha/shared';
+import { Avatar, AvatarGlyph, Icon, useToast } from './kit';
 
 /**
- * "Foto ou emoji" card, for a person (Conta) or a group (configurações do grupo).
+ * "Foto ou ícone" card, for a person (Conta) or a group (configurações do grupo).
  * Picking a photo opens the gallery or the camera on the phone; the photo is cut square before upload.
  */
 export function AvatarPicker({
@@ -13,11 +14,11 @@ export function AvatarPicker({
   square = false,
   me = false,
   photoUrl,
-  emoji,
-  emojis,
+  icon,
+  icons,
   onPhoto,
   onRemovePhoto,
-  onEmoji,
+  onIcon,
 }: {
   title: string;
   hint: string;
@@ -25,19 +26,19 @@ export function AvatarPicker({
   square?: boolean;
   me?: boolean;
   photoUrl: string | null;
-  emoji: string | null;
-  emojis: string[];
+  icon: string | null;
+  icons: AvatarIcon[];
   onPhoto: (photo: Blob) => Promise<void>;
   onRemovePhoto: () => Promise<void>;
-  onEmoji: (emoji: string | null) => Promise<void>;
+  onIcon: (icon: AvatarIcon | null) => Promise<void>;
 }) {
   const toast = useToast();
   const inputId = useId();
   const input = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState<'photo' | 'emoji' | null>(null);
-  const choices = emoji && !emojis.includes(emoji) ? [emoji, ...emojis] : emojis;
+  const [busy, setBusy] = useState<'photo' | 'icon' | null>(null);
+  const choices = isAvatarIcon(icon) && !icons.includes(icon) ? [icon, ...icons] : icons;
 
-  async function run(kind: 'photo' | 'emoji', action: () => Promise<void>, done: string) {
+  async function run(kind: 'photo' | 'icon', action: () => Promise<void>, done: string) {
     setBusy(kind);
     try {
       await action();
@@ -58,7 +59,7 @@ export function AvatarPicker({
   return (
     <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div className="picker-head">
-        <Avatar name={name} size="lg" square={square} me={me} photo={photoUrl} emoji={emoji} />
+        <Avatar name={name} size="lg" square={square} me={me} photo={photoUrl} icon={icon} />
         <div style={{ minWidth: 0, flex: 1 }}>
           <b style={{ fontSize: 17 }}>{title}</b>
           <p className="muted" style={{ margin: '2px 0 0', fontSize: 14 }}>
@@ -80,22 +81,22 @@ export function AvatarPicker({
       </div>
       <fieldset style={{ border: 0, margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
         <legend className="muted" style={{ fontSize: 14, padding: 0, marginBottom: 8 }}>
-          {photoUrl ? 'Sem foto, aparece o emoji:' : 'Ou escolha um emoji:'}
+          {photoUrl ? 'Sem foto, aparece o ícone:' : 'Ou escolha um ícone:'}
         </legend>
-        <div className="emoji-grid">
-          <button type="button" className="initials" aria-pressed={!emoji} aria-label="Sem emoji, usar as iniciais" disabled={busy !== null} onClick={() => void run('emoji', () => onEmoji(null), 'Iniciais de volta')}>
+        <div className="icon-grid">
+          <button type="button" className="initials" aria-pressed={!icon} aria-label="Sem ícone, usar as iniciais" disabled={busy !== null} onClick={() => void run('icon', () => onIcon(null), 'Iniciais de volta')}>
             Aa
           </button>
           {choices.map((choice) => (
             <button
               key={choice}
               type="button"
-              aria-pressed={emoji === choice}
-              aria-label={`Usar o emoji ${choice}`}
+              aria-pressed={icon === choice}
+              aria-label={`Ícone ${AVATAR_ICONS[choice].label}`}
               disabled={busy !== null}
-              onClick={() => void run('emoji', () => onEmoji(choice), 'Emoji salvo')}
+              onClick={() => void run('icon', () => onIcon(choice), 'Ícone salvo')}
             >
-              {choice}
+              <AvatarGlyph icon={choice} />
             </button>
           ))}
         </div>

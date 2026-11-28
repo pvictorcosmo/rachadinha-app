@@ -818,7 +818,7 @@ describe('IA: atalhos e conferências', () => {
   });
 });
 
-describe('fotos e emojis', () => {
+describe('fotos e ícones', () => {
   const webp = () => {
     const bytes = new Uint8Array(64);
     bytes.set([...'RIFF'].map((c) => c.charCodeAt(0)), 0);
@@ -831,7 +831,7 @@ describe('fotos e emojis', () => {
     return form;
   };
 
-  it('guarda a foto e o emoji de cada pessoa e mostra no grupo e no convite', async () => {
+  it('guarda a foto e o ícone de cada pessoa e mostra no grupo e no convite', async () => {
     const victor = await h.login('5585988124410', 'Victor');
     const ana = await h.login('5585988887777', 'Ana');
     const group = (await h.call('/groups', { cookie: victor, json: { name: 'Casa' } })).data;
@@ -845,12 +845,12 @@ describe('fotos e emojis', () => {
 
     const image = await h.call(url.replace('/api', ''));
     expect(image.status).toBe(200);
-    expect((await h.call('/me', { method: 'PATCH', cookie: ana, json: { avatarEmoji: '🦊' } })).data.user.avatarEmoji).toBe('🦊');
+    expect((await h.call('/me', { method: 'PATCH', cookie: ana, json: { avatarIcon: 'gato' } })).data.user.avatarIcon).toBe('gato');
 
     const detail = (await h.call(`/groups/${group.id}`, { cookie: ana })).data;
     const byName = Object.fromEntries(detail.members.map((m: any) => [m.name, m]));
     expect(byName.Victor.avatarUrl).toBe(url);
-    expect(byName.Ana.avatarEmoji).toBe('🦊');
+    expect(byName.Ana.avatarIcon).toBe('gato');
     const publicInvite = (await h.call(`/invites/${invite}`)).data;
     expect(publicInvite.members.find((m: any) => m.name === 'Victor').avatarUrl).toBe(url);
 
@@ -861,18 +861,20 @@ describe('fotos e emojis', () => {
     expect((await h.call('/me/photo', { method: 'DELETE', cookie: victor })).data.user.avatarUrl).toBeNull();
   });
 
-  it('recusa o que não é foto, fotos grandes e mais de um emoji', async () => {
+  it('recusa o que não é foto, fotos grandes e ícones fora da lista', async () => {
     const victor = await h.login('5585988124410', 'Victor');
     const fake = new TextEncoder().encode('<svg onload="alert(1)">');
     expect((await h.call('/me/photo', { method: 'PUT', cookie: victor, form: upload(fake, 'image/webp') })).data.code).toBe('photoType');
     expect((await h.call('/me/photo', { method: 'PUT', cookie: victor, form: upload(new Uint8Array(400 * 1024)) })).data.code).toBe('photoSize');
-    expect((await h.call('/me', { method: 'PATCH', cookie: victor, json: { avatarEmoji: '🦊🐼' } })).data.code).toBe('emoji');
-    expect((await h.call('/me', { method: 'PATCH', cookie: victor, json: { avatarEmoji: 'oi' } })).data.code).toBe('emoji');
-    expect((await h.call('/me', { method: 'PATCH', cookie: victor, json: { avatarEmoji: '👨‍👩‍👧' } })).data.user.avatarEmoji).toBe('👨‍👩‍👧');
+    expect((await h.call('/me', { method: 'PATCH', cookie: victor, json: { avatarIcon: 'gatourso' } })).data.code).toBe('icon');
+    expect((await h.call('/me', { method: 'PATCH', cookie: victor, json: { avatarIcon: '🦊' } })).data.code).toBe('icon');
+    expect((await h.call('/me', { method: 'PATCH', cookie: victor, json: { avatarIcon: 'toString' } })).data.code).toBe('icon');
+    expect((await h.call('/me', { method: 'PATCH', cookie: victor, json: { avatarIcon: 'foguete' } })).data.user.avatarIcon).toBe('foguete');
+    expect((await h.call('/me', { method: 'PATCH', cookie: victor, json: { avatarIcon: null } })).data.user.avatarIcon).toBeNull();
     expect((await h.call('/me/photo', { method: 'PUT', form: upload(webp()) })).status).toBe(401);
   });
 
-  it('qualquer participante troca a foto e o emoji do grupo; quem é de fora não', async () => {
+  it('qualquer participante troca a foto e o ícone do grupo; quem é de fora não', async () => {
     const victor = await h.login('5585988124410', 'Victor');
     const ana = await h.login('5585988887777', 'Ana');
     const group = (await h.call('/groups', { cookie: victor, json: { name: 'Praia' } })).data;
@@ -883,11 +885,11 @@ describe('fotos e emojis', () => {
 
     const photo = await h.call(`/groups/${group.id}/photo`, { method: 'PUT', cookie: ana, form: upload(webp()) });
     expect(photo.data.url).toMatch(/^\/api\/photos\//);
-    expect((await h.call(`/groups/${group.id}`, { method: 'PATCH', cookie: ana, json: { emoji: '🏖️' } })).status).toBe(200);
+    expect((await h.call(`/groups/${group.id}`, { method: 'PATCH', cookie: ana, json: { icon: 'praia' } })).status).toBe(200);
 
     const home = (await h.call('/home', { cookie: victor })).data;
-    expect(home.groups[0]).toMatchObject({ imageUrl: photo.data.url, emoji: '🏖️' });
-    expect((await h.call(`/invites/${invite}`)).data).toMatchObject({ groupImageUrl: photo.data.url, groupEmoji: '🏖️' });
+    expect(home.groups[0]).toMatchObject({ imageUrl: photo.data.url, icon: 'praia' });
+    expect((await h.call(`/invites/${invite}`)).data).toMatchObject({ groupImageUrl: photo.data.url, groupIcon: 'praia' });
 
     await h.call(`/groups/${group.id}`, { method: 'DELETE', cookie: victor });
     expect((await h.call(photo.data.url.replace('/api', ''))).status).toBe(404);

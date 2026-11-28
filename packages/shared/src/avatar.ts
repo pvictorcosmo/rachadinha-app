@@ -1,5 +1,5 @@
 /**
- * Photos and emojis for people and groups. Photos are resized in the browser (square, WebP or JPEG)
+ * Photos for people and groups (the icons are in avatar-icons.ts). Photos are resized in the browser (square, WebP or JPEG)
  * and served from /api/photos/<token>; the token changes on every upload, so the image can be cached forever.
  */
 
@@ -12,21 +12,6 @@ export const PHOTO_TOKEN_PATTERN = /^[a-z0-9]{32}$/;
 
 export function photoUrl(token: string | null): string | null {
   return token ? `/api/photos/${token}` : null;
-}
-
-/** Suggestions for the picker; any single emoji typed with the keyboard is also accepted. */
-export const PERSON_EMOJIS = ['😎', '🤠', '🥳', '😺', '🐶', '🦊', '🐼', '🐸', '🦁', '🐵', '🦄', '🐙', '🌻', '🌵', '⚽', '🎸', '🎮', '🍕', '☕', '🚀'];
-export const GROUP_EMOJIS = ['🏠', '🏖️', '✈️', '🍻', '🍕', '🛒', '🎉', '⚽', '🏕️', '🚗', '💼', '🎓', '❤️', '👨‍👩‍👧', '🎂', '🎤', '🏋️', '🐶', '🌎', '💡'];
-
-const PICTOGRAPHIC = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
-
-/** One emoji (a single grapheme, flags and families included) or null. Anything else is rejected. */
-export function normalizeEmoji(raw: string | null | undefined): string | null | 'invalid' {
-  const text = (raw ?? '').trim();
-  if (!text) return null;
-  if (text.length > 16 || !PICTOGRAPHIC.test(text)) return 'invalid';
-  const graphemes = [...new Intl.Segmenter('pt-BR', { granularity: 'grapheme' }).segment(text)];
-  return graphemes.length === 1 ? text : 'invalid';
 }
 
 /** Checks the first bytes, so a renamed file can't pretend to be an image. */
