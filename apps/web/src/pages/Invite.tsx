@@ -79,7 +79,7 @@ export function InvitePage() {
       : 'Entrar no grupo';
   return (
     <main className="screen">
-      <div className="dark" style={{ background: 'var(--mata)', color: '#fff', padding: '24px 24px 30px', borderRadius: '0 0 28px 28px' }}>
+      <div className="dark" style={{ background: 'var(--hero)', color: '#fff', padding: '24px 24px 30px', borderRadius: '0 0 28px 28px' }}>
         <Logo size={24} onDark />
         <p style={{ margin: '22px 0 4px', fontSize: 15, color: '#C9DAD1' }}>{data.invitedBy ? `${data.invitedBy} chamou você para` : 'Você foi chamado para'}</p>
         <h1 className="big-number" style={{ margin: 0, fontSize: 30 }}>
@@ -100,7 +100,7 @@ export function InvitePage() {
             aria-pressed={choice === m.id}
             onClick={() => setChoice(m.id)}
             className="card row"
-            style={{ border: `2px solid ${choice === m.id ? 'var(--mata)' : 'transparent'}`, minHeight: 68, borderRadius: 20 }}
+            style={{ border: `2px solid ${choice === m.id ? 'var(--tinta)' : 'transparent'}`, minHeight: 68, borderRadius: 20 }}
           >
             <Avatar name={m.name} />
             <span className="grow">
@@ -114,7 +114,7 @@ export function InvitePage() {
           aria-pressed={choice === 'new'}
           onClick={() => setChoice('new')}
           className="card row"
-          style={{ border: `2px solid ${choice === 'new' ? 'var(--mata)' : 'transparent'}`, minHeight: 60, borderRadius: 20, fontWeight: 600 }}
+          style={{ border: `2px solid ${choice === 'new' ? 'var(--tinta)' : 'transparent'}`, minHeight: 60, borderRadius: 20, fontWeight: 600 }}
         >
           Não estou na lista: entrar como pessoa nova
         </button>

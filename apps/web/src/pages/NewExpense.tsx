@@ -340,7 +340,7 @@ function ExpenseForm({ group, existing }: { group: GroupDetail; existing?: Expen
 
         <div className="card flush">
           <label className="row" style={{ cursor: 'text' }}>
-            <span className="avatar square" style={{ background: 'var(--limao)' }}>
+            <span className="avatar square" style={{ background: 'var(--limao)', color: 'var(--mata)' }}>
               <Icon name="plus" />
             </span>
             <span className="grow">
@@ -434,7 +434,7 @@ function ExpenseForm({ group, existing }: { group: GroupDetail; existing?: Expen
                       return next;
                     });
                   }}
-                  style={{ width: 24, height: 24, accentColor: 'var(--mata)' }}
+                  style={{ width: 24, height: 24, accentColor: 'var(--primaria)' }}
                 />
                 <Avatar name={m.name} size="sm" me={m.isMe} />
                 <span className="grow title" style={{ fontSize: 15 }}>

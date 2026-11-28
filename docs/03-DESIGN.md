@@ -31,3 +31,23 @@ Tokens em `apps/web/src/styles.css`.
 - Sombra só na barra fixa, tingida de Mata. Sem gradientes decorativos, sem emoji na interface.
 - Botões reais, `<label>` em todo campo, foco visível, `prefers-reduced-motion` respeitado.
 - Textos curtos, em voz ativa, letra minúscula fora do início da frase.
+
+## Modo escuro
+
+Mesma paleta Mata e Limão, com os papéis trocados. A escolha fica em Conta → Aparência
+(Automático, Claro, Escuro) e é guardada no aparelho (`localStorage` `rch-tema`).
+O `index.html` aplica o tema antes do primeiro desenho; `src/lib/theme.ts` cuida do resto.
+
+| Token | Claro | Escuro |
+|---|---|---|
+| `--sereno` (fundo) | #EEF3EF | #0B1D19 |
+| `--branco` (cartão) | #FFFFFF | #132C26 |
+| `--campo` | — | #183730 |
+| `--borda` | — | #2B4D44 |
+| `--tinta` (texto) | Mata | #E8F1EC |
+| `--primaria` (botão principal) | Mata | Limão |
+| `--sobre-primaria` | branco | Mata |
+| `--recebe` / `--deve` | — | #5FD39A / #FF9A76 |
+
+Regra: no CSS e nos estilos inline, use os papéis (`--tinta`, `--primaria`, `--sobre-primaria`, `--hero`)
+em vez de `--mata` ou `#fff`. Limão sempre leva texto Mata, nos dois modos.

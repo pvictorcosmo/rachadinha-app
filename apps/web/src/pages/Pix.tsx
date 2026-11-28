@@ -56,7 +56,7 @@ export function PixPage() {
           <div className="big-number" style={{ fontSize: 48 }}>
             {formatBRL(amountCents)}
           </div>
-          <span className="pill" style={{ background: '#fff', color: 'var(--mudo)', marginTop: 6 }}>
+          <span className="pill" style={{ background: 'var(--branco)', color: 'var(--mudo)', marginTop: 6 }}>
             {group.data.name}
           </span>
         </div>
@@ -76,7 +76,7 @@ export function PixPage() {
             <ol style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 10, fontSize: 15, lineHeight: 1.4 }}>
               {['Abra o app do seu banco', 'Escolha Pix copia e cola e cole. O valor já vem certo.', 'Volte aqui e toque em Já paguei'].map((step, i) => (
                 <li key={i} style={{ display: 'flex', gap: 10 }}>
-                  <span style={{ width: 24, height: 24, borderRadius: '50%', background: 'var(--mata)', color: 'var(--limao)', display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 700, flex: 'none' }}>{i + 1}</span>
+                  <span style={{ width: 24, height: 24, borderRadius: '50%', background: 'var(--primaria)', color: 'var(--primaria-icone)', display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 700, flex: 'none' }}>{i + 1}</span>
                   {step}
                 </li>
               ))}

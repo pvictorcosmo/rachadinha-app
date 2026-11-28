@@ -4,6 +4,13 @@ import { formatPhone, type PixKeyType } from '@rachadinha/shared';
 import { api } from '../lib/api';
 import { useSession } from '../lib/session';
 import { Avatar, TabBar, useData, useToast } from '../ui/kit';
+import { readTheme, saveTheme, type ThemeChoice } from '../lib/theme';
+
+const THEMES: [ThemeChoice, string][] = [
+  ['auto', 'Automático'],
+  ['light', 'Claro'],
+  ['dark', 'Escuro'],
+];
 
 const KEY_TYPES: [PixKeyType, string][] = [
   ['phone', 'Celular'],
@@ -22,6 +29,7 @@ export function Account() {
   const toast = useToast();
   const options = useData(() => api.authOptions());
   const notificationConfig = useData(() => api.notificationConfig());
+  const [theme, setTheme] = useState<ThemeChoice>(readTheme);
   const [name, setName] = useState(user?.name ?? '');
   const [pixKey, setPixKey] = useState(user?.pixKey ?? '');
   const [pixKeyType, setPixKeyType] = useState<PixKeyType>(user?.pixKeyType ?? 'phone');
@@ -278,6 +286,26 @@ export function Account() {
             Salvar senha
           </button>
         </form>}
+
+        <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <b style={{ fontSize: 17 }}>Aparência</b>
+          <span className="muted" style={{ fontSize: 14 }}>No automático, o app segue o modo claro ou escuro do seu celular.</span>
+          <div className="segmented" role="group" aria-label="Aparência do app">
+            {THEMES.map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={theme === value}
+                onClick={() => {
+                  setTheme(value);
+                  saveTheme(value);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </section>
 
         <button type="button" className="btn outline" onClick={() => void logout()}>
           Sair

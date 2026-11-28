@@ -35,7 +35,7 @@ export function Icon({ name, size = 20, strokeWidth = 1.7 }: { name: keyof typeo
 
 export function Logo({ size = 28, onDark = false }: { size?: number; onDark?: boolean }) {
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: 'var(--display)', fontWeight: 700, fontSize: size * 0.75, letterSpacing: '-0.03em', color: onDark ? '#fff' : 'var(--mata)' }}>
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: 'var(--display)', fontWeight: 700, fontSize: size * 0.75, letterSpacing: '-0.03em', color: onDark ? '#fff' : 'var(--tinta)' }}>
       <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
         <circle cx="12" cy="12" r="11" fill="#C6EF5E" />
         <path d="M13.2 2.5 10.6 9l3 2.6-3.4 9.9" fill="none" stroke="#12332C" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />

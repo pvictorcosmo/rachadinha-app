@@ -142,7 +142,7 @@ export function ExpensePage() {
           <span className="sr-only">Escrever comentário</span>
           <input className="input" value={draft} onChange={(ev) => setDraft(ev.target.value)} placeholder="Escrever comentário" style={{ height: 48, borderRadius: 999 }} maxLength={500} />
         </label>
-        <button className="icon-btn" aria-label="Enviar comentário" disabled={sending || !draft.trim()} style={{ width: 48, height: 48, background: 'var(--mata)', color: 'var(--limao)' }}>
+        <button className="icon-btn" aria-label="Enviar comentário" disabled={sending || !draft.trim()} style={{ width: 48, height: 48, background: 'var(--primaria)', color: 'var(--primaria-icone)' }}>
           <Icon name="send" />
         </button>
       </form>

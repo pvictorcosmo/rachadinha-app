@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import './styles.css';
+import { applyTheme, watchSystemTheme } from './lib/theme';
 import { RequireUser, SessionProvider } from './lib/session';
 import { Account } from './pages/Account';
 import { Activity } from './pages/Activity';
@@ -20,6 +21,9 @@ import { Welcome } from './pages/Welcome';
 import { ToastProvider } from './ui/kit';
 
 const guarded = (element: React.ReactNode) => <RequireUser>{element}</RequireUser>;
+
+applyTheme();
+watchSystemTheme();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
