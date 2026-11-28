@@ -1,0 +1,293 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { CATEGORIES, computeShares, formatBRL, parseAmountToCents, validateSplit, type GroupDetail, type SplitMode } from '@rachadinha/shared';
+import { api } from '../lib/api';
+import { Avatar, ErrorState, Icon, Loading, TopBar, useData } from '../ui/kit';
+
+const MODES: { mode: SplitMode; label: string; word: string }[] = [
+  { mode: 'equal', label: 'Igual', word: 'igualmente' },
+  { mode: 'exact', label: 'Valores', word: 'por valores' },
+  { mode: 'percent', label: '%', word: 'por porcentagem' },
+  { mode: 'shares', label: 'Cotas', word: 'por cotas' },
+];
+
+/** The "+" of the tab bar: with one group go straight to it, otherwise ask which. */
+export function PickGroupForExpense() {
+  const { data, error, loading, reload } = useData(() => api.home());
+  if (loading && !data) return <main className="screen"><TopBar title="Nova despesa" back="/" /><Loading /></main>;
+  if (error || !data) return <main className="screen"><TopBar title="Nova despesa" back="/" /><ErrorState message={error ?? ''} retry={reload} /></main>;
+  if (data.groups.length === 1) return <Navigate to={`/grupos/${data.groups[0].id}/nova-despesa`} replace />;
+  return (
+    <main className="screen">
+      <TopBar title="Em qual grupo?" back="/" />
+      <div className="content">
+        {data.groups.length ? (
+          <div className="card flush">
+            {data.groups.map((g) => (
+              <Link key={g.id} to={`/grupos/${g.id}/nova-despesa`} className="row">
+                <Avatar name={g.name} square />
+                <span className="grow">
+                  <span className="title">{g.name}</span>
+                  <span className="sub">{g.memberCount} pessoas</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <div className="card empty">
+            Crie um grupo primeiro.
+            <Link to="/novo-grupo" className="btn" style={{ marginTop: 16 }}>
+              Criar grupo
+            </Link>
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}
+
+export function NewExpense() {
+  const groupId = Number(useParams().groupId);
+  const { data: group, error, loading, reload } = useData(() => api.group(groupId), [groupId]);
+  if (loading && !group) return <main className="screen"><TopBar title="Nova despesa" back={`/grupos/${groupId}`} /><Loading /></main>;
+  if (error || !group) return <main className="screen"><TopBar title="Nova despesa" back={`/grupos/${groupId}`} /><ErrorState message={error ?? ''} retry={reload} /></main>;
+  return <ExpenseForm group={group} />;
+}
+
+function ExpenseForm({ group }: { group: GroupDetail }) {
+  const navigate = useNavigate();
+  const [amountText, setAmountText] = useState('');
+  const [description, setDescription] = useState('');
+  const [category, setCategory] = useState<string>('geral');
+  const [spentOn, setSpentOn] = useState(() => new Date().toLocaleDateString('sv-SE'));
+  const [payerId, setPayerId] = useState<number | 'many'>(group.meMemberId);
+  const [payerAmounts, setPayerAmounts] = useState<Record<number, string>>({});
+  const [everyone, setEveryone] = useState(true);
+  const [mode, setMode] = useState<SplitMode>('equal');
+  const [included, setIncluded] = useState<Set<number>>(() => new Set(group.members.map((m) => m.id)));
+  const [values, setValues] = useState<Record<number, string>>({});
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const amountCents = parseAmountToCents(amountText) ?? 0;
+
+  // "Todo o grupo" only splits equally; choosing another mode turns it off.
+  useEffect(() => {
+    if (mode !== 'equal') setEveryone(false);
+  }, [mode]);
+
+  const entries = useMemo(() => {
+    const ids = everyone ? group.members.map((m) => m.id) : [...included];
+    return ids.map((memberId) => {
+      const raw = values[memberId] ?? '';
+      let value = 1;
+      if (mode === 'exact') value = parseAmountToCents(raw) ?? 0;
+      if (mode === 'percent') value = Math.round(Number(raw.replace(',', '.') || 0) * 100);
+      if (mode === 'shares') value = Math.max(0, Math.round(Number(raw || 1)));
+      return { memberId, value };
+    });
+  }, [everyone, included, values, mode, group.members]);
+
+  const payers =
+    payerId === 'many'
+      ? Object.entries(payerAmounts)
+          .map(([id, text]) => ({ memberId: Number(id), cents: parseAmountToCents(text) ?? 0 }))
+          .filter((p) => p.cents > 0)
+      : [{ memberId: payerId, cents: amountCents }];
+  const payersTotal = payers.reduce((s, p) => s + p.cents, 0);
+
+  const problem = amountCents ? validateSplit(amountCents, everyone ? 'equal' : mode, entries) : null;
+  const shares = amountCents && !problem ? computeShares(amountCents, everyone ? 'equal' : mode, entries, payers.map((p) => p.memberId)) : [];
+  const shareOf = (id: number) => shares.find((s) => s.memberId === id)?.cents;
+
+  let status = '';
+  if (!amountCents) status = 'Digite o valor';
+  else if (payerId === 'many' && payersTotal !== amountCents) status = `Quem pagou soma ${formatBRL(payersTotal)} de ${formatBRL(amountCents)}`;
+  else if (problem?.code === 'noParticipants') status = 'Escolha quem divide';
+  else if (problem?.code === 'exactMismatch') status = `Faltam ${formatBRL(problem.differenceCents)} para fechar`;
+  else if (problem?.code === 'percentMismatch') status = `As porcentagens somam ${(10000 - problem.differenceBasisPoints) / 100}%`;
+  else if (problem) status = 'Algum valor está errado';
+  const ready = !!amountCents && !problem && description.trim() && (payerId !== 'many' || payersTotal === amountCents);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!ready) return;
+    setBusy(true);
+    setError('');
+    try {
+      const { id } = await api.createExpense(group.id, {
+        description,
+        amountCents,
+        spentOn,
+        category,
+        payers,
+        splitMode: everyone ? 'equal' : mode,
+        everyone,
+        participants: everyone ? [] : entries,
+      });
+      navigate(`/grupos/${group.id}/despesas/${id}`, { replace: true });
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  }
+
+  const word = MODES.find((m) => m.mode === mode)!.word;
+  return (
+    <main className="screen">
+      <TopBar title="Nova despesa" back={`/grupos/${group.id}`} />
+      <form className="content" onSubmit={submit} id="expense-form">
+        <label style={{ textAlign: 'center', display: 'block' }}>
+          <span style={{ fontSize: 13, color: 'var(--mudo)' }}>Quanto foi?</span>
+          <input className="amount-input" inputMode="decimal" placeholder="R$ 0,00" value={amountText} onChange={(e) => setAmountText(e.target.value.replace(/[^\d.,]/g, ''))} autoFocus />
+        </label>
+
+        <div className="card flush">
+          <label className="row" style={{ cursor: 'text' }}>
+            <span className="avatar square" style={{ background: 'var(--limao)' }}>
+              <Icon name="plus" />
+            </span>
+            <span className="grow">
+              <span className="sub" style={{ display: 'block' }}>
+                Descrição
+              </span>
+              <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Mercado, luz, pizza…" maxLength={80} style={{ width: '100%', border: 0, padding: 0, fontWeight: 600, fontSize: 16, background: 'transparent', outline: 'none' }} />
+            </span>
+          </label>
+          <div className="row" style={{ flexWrap: 'wrap', gap: 8, fontSize: 15 }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              Pago por
+              <select
+                className="chip"
+                value={payerId}
+                onChange={(e) => setPayerId(e.target.value === 'many' ? 'many' : Number(e.target.value))}
+                style={{ background: 'var(--sereno)', border: 0, fontWeight: 700 }}
+              >
+                {group.members.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.isMe ? 'você' : m.name}
+                  </option>
+                ))}
+                <option value="many">várias pessoas</option>
+              </select>
+            </label>
+            <span>
+              e dividido <b>{everyone ? 'entre todo o grupo' : word}</b>
+            </span>
+          </div>
+        </div>
+
+        {payerId === 'many' && (
+          <div className="card flush" aria-label="Quanto cada um pagou">
+            {group.members.map((m) => (
+              <label key={m.id} className="row">
+                <Avatar name={m.name} size="sm" me={m.isMe} />
+                <span className="grow title" style={{ fontSize: 15 }}>
+                  {m.isMe ? 'Você' : m.name} pagou
+                </span>
+                <input className="input" inputMode="decimal" placeholder="0,00" style={{ width: 110, height: 40, textAlign: 'right' }} value={payerAmounts[m.id] ?? ''} onChange={(e) => setPayerAmounts((p) => ({ ...p, [m.id]: e.target.value }))} />
+              </label>
+            ))}
+          </div>
+        )}
+
+        <div className="segmented" role="group" aria-label="Como dividir">
+          {MODES.map((m) => (
+            <button key={m.mode} type="button" aria-pressed={mode === m.mode} onClick={() => setMode(m.mode)}>
+              {m.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="card flush">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={everyone}
+            className="row"
+            onClick={() => {
+              setEveryone((on) => !on);
+              setMode('equal');
+            }}
+          >
+            <span className="grow">
+              <span className="title" style={{ fontSize: 15, fontWeight: 700 }}>
+                Todo o grupo
+              </span>
+              <span className="sub">{everyone ? 'Quem entrar depois também divide. A conta se refaz sozinha.' : 'Só as pessoas marcadas abaixo.'}</span>
+            </span>
+            <span className="switch" />
+          </button>
+          {group.members.map((m) => {
+            const on = everyone || included.has(m.id);
+            return (
+              <div key={m.id} className="row" style={{ opacity: on ? 1 : 0.5, padding: '8px 16px' }}>
+                <input
+                  type="checkbox"
+                  checked={on}
+                  aria-label={`Incluir ${m.isMe ? 'você' : m.name}`}
+                  onChange={() => {
+                    setEveryone(false);
+                    setIncluded((set) => {
+                      const next = new Set(everyone ? group.members.map((x) => x.id) : set);
+                      if (next.has(m.id)) next.delete(m.id);
+                      else next.add(m.id);
+                      return next;
+                    });
+                  }}
+                  style={{ width: 24, height: 24, accentColor: 'var(--mata)' }}
+                />
+                <Avatar name={m.name} size="sm" me={m.isMe} />
+                <span className="grow title" style={{ fontSize: 15 }}>
+                  {m.isMe ? 'Você' : m.name}
+                </span>
+                {on && mode !== 'equal' && (
+                  <input
+                    className="input"
+                    inputMode="decimal"
+                    aria-label={`${mode === 'exact' ? 'Valor' : mode === 'percent' ? 'Porcentagem' : 'Cotas'} de ${m.name}`}
+                    placeholder={mode === 'exact' ? '0,00' : mode === 'percent' ? '%' : '1'}
+                    value={values[m.id] ?? ''}
+                    onChange={(e) => setValues((v) => ({ ...v, [m.id]: e.target.value }))}
+                    style={{ width: 80, height: 40, textAlign: 'right', padding: '0 10px' }}
+                  />
+                )}
+                <b className="amount" style={{ minWidth: 76, textAlign: 'right', fontSize: 15 }}>
+                  {on && shareOf(m.id) !== undefined ? formatBRL(shareOf(m.id)!) : '—'}
+                </b>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="chips" role="group" aria-label="Categoria">
+          {CATEGORIES.map((c) => (
+            <button key={c} type="button" className="chip" aria-pressed={category === c} onClick={() => setCategory(c)}>
+              {c[0].toUpperCase() + c.slice(1)}
+            </button>
+          ))}
+        </div>
+        <label className="field">
+          Data
+          <input className="input" type="date" value={spentOn} onChange={(e) => setSpentOn(e.target.value)} />
+        </label>
+        {error && (
+          <p className="error-text" role="alert">
+            {error}
+          </p>
+        )}
+      </form>
+      <div className="bottom-bar">
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14 }}>
+          <span className={status ? 'muted' : 'pos'} style={{ fontWeight: 600 }}>
+            {status || `A conta fecha: ${formatBRL(amountCents)}`}
+          </span>
+          <span className="muted">{group.name}</span>
+        </div>
+        <button className="btn" form="expense-form" disabled={!ready || busy}>
+          {busy ? 'Salvando…' : 'Salvar despesa'}
+        </button>
+      </div>
+    </main>
+  );
+}

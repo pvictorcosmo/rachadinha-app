@@ -1,0 +1,41 @@
+# Produto
+
+**Rachadinha**: dividir conta sem climão. Lance o gasto, o app calcula quem deve quanto e você acerta no Pix.
+Parecido com o Splitwise, pensado para o Brasil e para o celular.
+
+## Princípios
+
+- **Simples de usar.** Uma ação principal por tela. Nova despesa numa frase: "Pago por *você* e dividido *igualmente*".
+- **Celular primeiro.** 360–430 px, toques de no mínimo 44 px, barra de ação fixa embaixo.
+- **Sem senha.** Entra com o celular e um código no WhatsApp.
+- **Sem dinheiro passando pelo app.** O Pix vai direto de um banco para o outro; o Rachadinha só registra.
+
+## Funcionalidades (MVP)
+
+| Área | O que tem |
+|---|---|
+| Conta | Entrar com código no WhatsApp; nome; chave Pix (celular, CPF, CNPJ, e-mail ou aleatória) |
+| Grupos | Criar com nomes de quem ainda não tem conta; link de convite; "Quem é você?" para assumir o nome; entrar como pessoa nova |
+| Despesas | Valor, descrição, data, categoria; **todo o grupo**; dividir igual, por valores, por % ou por cotas; um ou vários pagadores; comentários; apagar |
+| Saldos | Por grupo e por pessoa (aba Amigos); simplificar dívidas (liga/desliga por grupo) |
+| Acertos | Pagar com Pix copia e cola com o valor preenchido; "Já paguei", "Paguei em dinheiro", "Já recebi"; lembrar pelo WhatsApp |
+| Atividade | Tudo que mudou nos grupos, com quem fez e o efeito no seu saldo |
+| Bot do WhatsApp | `leite 100 todos` no privado vira despesa; escolhe o grupo por botões; desfazer; saldo; avisa o grupo (ver `04-WHATSAPP.md`) |
+
+## Regras de negócio
+
+- Dinheiro sempre em **centavos inteiros**.
+- **Todo o grupo**: a despesa é dividida igualmente entre todas as pessoas do grupo **no momento do cálculo**.
+  Quem entrar depois passa a dividir as despesas marcadas assim (os saldos são recalculados).
+  Uma lista fixa de pessoas não muda quando alguém entra.
+- Centavos que sobram ficam com **quem pagou** (se participa); senão, com quem tinha a maior fração.
+- Saldo: positivo = recebe; negativo = paga. A soma dos saldos de um grupo é sempre zero.
+- Simplificar dívidas: menor número de transferências; ninguém paga nem recebe mais do que o próprio saldo.
+- Qualquer pessoa do grupo pode lançar, comentar, apagar despesas e registrar pagamentos. Tudo fica na Atividade.
+- Pelo WhatsApp, quem manda a mensagem é quem pagou; só quem lançou pode desfazer pelo bot.
+
+## Fora do MVP (próximos)
+
+Ver `docs/04-WHATSAPP.md` (foto da nota, áudio) e as ideias: mesa compartilhada no bar, dividir por dias de presença,
+caixinha de viagem, compras parceladas, contas com vencimento, fechamento do mês, proporcional à renda, regras automáticas.
+Telas já desenhadas no canvas de design: dividir por item com leitura da NFC-e e resumo por categoria.

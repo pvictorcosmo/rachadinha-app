@@ -1,0 +1,63 @@
+import type { ActivityEntry, Comment, Expense, Group, LoginCode, Member, NewExpense, Settlement, User } from '../../domain/entities';
+
+/** Driven ports: what the use cases need from storage. Implemented with D1 in infrastructure/database. */
+
+export interface UserRepository {
+  findById(id: number): Promise<User | null>;
+  /** Matches any of the given phone forms (with or without the extra 9). */
+  findByPhones(phones: string[]): Promise<User | null>;
+  create(user: Omit<User, 'id'>): Promise<User>;
+  update(id: number, changes: Partial<Pick<User, 'name' | 'pixKey' | 'pixKeyType'>>): Promise<User>;
+}
+
+export interface LoginCodeRepository {
+  find(phone: string): Promise<LoginCode | null>;
+  save(code: LoginCode): Promise<void>;
+  countAttempt(phone: string): Promise<void>;
+  remove(phone: string): Promise<void>;
+}
+
+export interface GroupRepository {
+  create(group: Omit<Group, 'id'>, members: Omit<Member, 'id' | 'groupId'>[]): Promise<Group>;
+  findById(id: number): Promise<Group | null>;
+  findByInviteToken(token: string): Promise<Group | null>;
+  update(id: number, changes: Partial<Pick<Group, 'name' | 'simplifyDebts'>>): Promise<void>;
+  members(groupId: number): Promise<Member[]>;
+  /** Every membership of a user, newest group first. */
+  membershipsOf(userId: number): Promise<Member[]>;
+  addMember(member: Omit<Member, 'id'>): Promise<Member>;
+  /** Links a name without account to a user. False if someone claimed it first. */
+  claimMember(memberId: number, userId: number): Promise<boolean>;
+}
+
+export interface ExpenseRepository {
+  create(expense: NewExpense): Promise<Expense>;
+  findById(id: number): Promise<Expense | null>;
+  /** Active (not deleted) expenses of a group, newest first. */
+  listByGroup(groupId: number): Promise<Expense[]>;
+  countByGroup(groupId: number): Promise<number>;
+  softDelete(id: number, at: string): Promise<boolean>;
+  /** The newest active expense this member created from a given source, for "desfazer". */
+  lastCreatedBy(memberIds: number[], source: Expense['source']): Promise<Expense | null>;
+  addComment(comment: Omit<Comment, 'id'>): Promise<Comment>;
+  comments(expenseId: number): Promise<Comment[]>;
+}
+
+export interface SettlementRepository {
+  create(settlement: Omit<Settlement, 'id' | 'deletedAt'>): Promise<Settlement>;
+  listByGroup(groupId: number): Promise<Settlement[]>;
+}
+
+export interface ActivityRepository {
+  add(entry: Omit<ActivityEntry, 'id'>): Promise<void>;
+  listForGroups(groupIds: number[], limit: number): Promise<ActivityEntry[]>;
+  lastAt(groupId: number): Promise<string | null>;
+}
+
+export interface BotStateRepository {
+  /** True the first time a message id is seen; false for WhatsApp's retries. */
+  markProcessed(messageId: string, at: string): Promise<boolean>;
+  savePending(userId: number, command: string, at: string): Promise<number>;
+  /** Returns the command once (if created after `createdAfter`), then it is marked as used. */
+  takePending(id: number, userId: number, usedAt: string, createdAfter: string): Promise<string | null>;
+}

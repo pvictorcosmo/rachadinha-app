@@ -1,0 +1,49 @@
+import { z } from 'zod';
+import { CATEGORIES, PIX_KEY_TYPES, SPLIT_MODES } from '@rachadinha/shared';
+import { invalid } from '../domain/domain-error';
+import type { ApiContext } from './http-context';
+
+/** Request bodies, validated at the edge. Business rules stay in the use cases. */
+
+const id = z.number().int().positive();
+const cents = z.number().int().positive().max(100_000_000);
+
+export const schemas = {
+  requestCode: z.object({ phone: z.string().min(8).max(30) }),
+  verifyCode: z.object({ phone: z.string().min(8).max(30), code: z.string().min(4).max(10), name: z.string().max(60).optional() }),
+  updateMe: z.object({
+    name: z.string().max(60).optional(),
+    pixKey: z.string().max(100).nullable().optional(),
+    pixKeyType: z.enum(PIX_KEY_TYPES as [string, ...string[]]).nullable().optional(),
+  }),
+  createGroup: z.object({ name: z.string().max(60), memberNames: z.array(z.string().max(60)).max(50).optional() }),
+  updateGroup: z.object({ name: z.string().max(60).optional(), simplifyDebts: z.boolean().optional() }),
+  addMember: z.object({ name: z.string().max(60) }),
+  joinGroup: z.object({ memberId: id.optional(), name: z.string().max(60).optional() }),
+  createExpense: z.object({
+    description: z.string().max(80),
+    amountCents: cents,
+    spentOn: z.string().optional(),
+    category: z.enum(CATEGORIES).optional(),
+    payers: z.array(z.object({ memberId: id, cents })).max(50).default([]),
+    splitMode: z.enum(SPLIT_MODES as [string, ...string[]]),
+    everyone: z.boolean().default(false),
+    participants: z.array(z.object({ memberId: id, value: z.number().int().min(0).max(100_000_000) })).max(100).default([]),
+  }),
+  comment: z.object({ body: z.string().max(500) }),
+  settlement: z.object({ fromMemberId: id, toMemberId: id, amountCents: cents, method: z.enum(['pix', 'cash']) }),
+};
+
+/** Parses a JSON body with a schema; any problem becomes a friendly 400. */
+export async function readBody<T extends z.ZodType>(c: ApiContext, schema: T): Promise<z.infer<T>> {
+  const raw = await c.req.json().catch(() => undefined);
+  const result = schema.safeParse(raw);
+  if (!result.success) throw invalid('Alguns dados vieram errados. Confira e tente de novo.', 'body');
+  return result.data;
+}
+
+export function intParam(c: ApiContext, name: string): number {
+  const value = Number(c.req.param(name));
+  if (!Number.isInteger(value) || value < 1) throw invalid('Endereço inválido.', 'param');
+  return value;
+}

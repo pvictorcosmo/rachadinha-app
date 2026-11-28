@@ -1,0 +1,41 @@
+{
+  "name": "rachadinha",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c magenta,cyan \"node --watch-path=tools --watch-path=apps/api/src --watch-path=packages/shared/src --import tsx tools/local-server/server.ts\" \"npm run dev -w @rachadinha/web\"",
+    "dev:cloudflare": "npm run db:migrate && concurrently -k -n web,pages \"npm run build:watch -w @rachadinha/web\" \"wrangler pages dev apps/web/dist --port 8788 --persist-to .wrangler/state\"",
+    "build": "npm run build -w @rachadinha/web",
+    "db:migrate": "wrangler d1 migrations apply rachadinha-db --local --persist-to .wrangler/state",
+    "db:migrate:remote": "wrangler d1 migrations apply rachadinha-db --remote",
+    "db:migrate:preview": "wrangler d1 migrations apply rachadinha-db-preview --remote --env preview",
+    "typecheck": "tsc -p packages/shared && tsc -p apps/api && tsc -p apps/web && tsc -p tools",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "bot": "node --import tsx tools/bot-simulator/simulate.ts",
+    "deploy:preview": "npm run build && wrangler pages deploy apps/web/dist --project-name rachadinha --branch preview",
+    "deploy": "npm run build && wrangler pages deploy apps/web/dist --project-name rachadinha --branch main"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261121.1",
+    "@hono/node-server": "^2.1.11",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "concurrently": "^10.0.7",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.166.0"
+  },
+  "allowScripts": {
+    "workerd@1.20261127.1": true,
+    "esbuild@0.28.2": true
+  }
+}

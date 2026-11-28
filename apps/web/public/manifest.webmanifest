@@ -1,0 +1,11 @@
+{
+  "name": "Rachadinha",
+  "short_name": "Rachadinha",
+  "description": "Dividir a conta sem climão.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#EDF3EE",
+  "theme_color": "#12332C",
+  "lang": "pt-BR",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

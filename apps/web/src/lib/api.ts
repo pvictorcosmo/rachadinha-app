@@ -1,0 +1,68 @@
+import type {
+  ActivityItem,
+  CreateExpenseRequest,
+  CreateSettlementRequest,
+  ExpenseDetail,
+  GroupDetail,
+  HomeResponse,
+  InviteView,
+  MeResponse,
+  PixResponse,
+  UpdateMeRequest,
+  VerifyCodeResponse,
+} from '@rachadinha/shared';
+
+/** Error with the friendly pt-BR message the API sent. */
+export class ApiFailure extends Error {
+  constructor(
+    message: string,
+    readonly code: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+async function request<T>(path: string, options: { method?: string; json?: unknown } = {}): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, {
+      method: options.method ?? (options.json !== undefined ? 'POST' : 'GET'),
+      headers: options.json !== undefined ? { 'content-type': 'application/json' } : undefined,
+      body: options.json !== undefined ? JSON.stringify(options.json) : undefined,
+      credentials: 'same-origin',
+    });
+  } catch {
+    throw new ApiFailure('Sem internet agora. Confira a conexão e tente de novo.', 'offline', 0);
+  }
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new ApiFailure(data.message ?? 'Algo deu errado. Tente de novo.', data.code ?? 'unknown', response.status);
+  return data as T;
+}
+
+/** Every call the screens make, in one place. */
+export const api = {
+  me: () => request<MeResponse>('/me'),
+  requestCode: (phone: string) => request<{ phone: string; isNewUser: boolean }>('/auth/code', { json: { phone } }),
+  verifyCode: (phone: string, code: string, name?: string) => request<VerifyCodeResponse>('/auth/verify', { json: { phone, code, name } }),
+  logout: () => request('/auth/logout', { json: {} }),
+  updateMe: (changes: UpdateMeRequest) => request<MeResponse>('/me', { method: 'PATCH', json: changes }),
+
+  home: () => request<HomeResponse>('/home'),
+  activity: () => request<ActivityItem[]>('/activity'),
+  createGroup: (name: string, memberNames: string[]) => request<{ id: number }>('/groups', { json: { name, memberNames } }),
+  group: (id: number) => request<GroupDetail>(`/groups/${id}`),
+  updateGroup: (id: number, changes: { name?: string; simplifyDebts?: boolean }) => request(`/groups/${id}`, { method: 'PATCH', json: changes }),
+  addMember: (id: number, name: string) => request<{ id: number }>(`/groups/${id}/members`, { json: { name } }),
+
+  createExpense: (groupId: number, body: CreateExpenseRequest) => request<{ id: number }>(`/groups/${groupId}/expenses`, { json: body }),
+  expense: (groupId: number, expenseId: number) => request<ExpenseDetail>(`/groups/${groupId}/expenses/${expenseId}`),
+  deleteExpense: (groupId: number, expenseId: number) => request(`/groups/${groupId}/expenses/${expenseId}`, { method: 'DELETE' }),
+  comment: (groupId: number, expenseId: number, body: string) => request(`/groups/${groupId}/expenses/${expenseId}/comments`, { json: { body } }),
+
+  settle: (groupId: number, body: CreateSettlementRequest) => request(`/groups/${groupId}/settlements`, { json: body }),
+  pix: (groupId: number, toMemberId: number, amountCents: number) => request<PixResponse>(`/groups/${groupId}/pix?to=${toMemberId}&amount=${amountCents}`),
+
+  invite: (token: string) => request<InviteView>(`/invites/${encodeURIComponent(token)}`),
+  join: (token: string, choice: { memberId?: number; name?: string }) => request<{ groupId: number }>(`/invites/${encodeURIComponent(token)}/join`, { json: choice }),
+};
