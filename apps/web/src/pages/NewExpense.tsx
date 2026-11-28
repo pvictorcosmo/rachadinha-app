@@ -163,6 +163,11 @@ function ExpenseForm({ group, existing }: { group: GroupDetail; existing?: Expen
   }
 
   const word = MODES.find((m) => m.mode === mode)!.word;
+  const payerLabel = payerId === 'many'
+    ? 'várias pessoas'
+    : group.members.find((member) => member.id === payerId)?.isMe
+      ? 'você'
+      : group.members.find((member) => member.id === payerId)?.name ?? '';
   return (
     <main className="screen">
       <TopBar title={existing ? 'Editar despesa' : 'Nova despesa'} back={existing ? `/grupos/${group.id}/despesas/${existing.id}` : `/grupos/${group.id}`} />
@@ -192,21 +197,24 @@ function ExpenseForm({ group, existing }: { group: GroupDetail; existing?: Expen
             </span>
           </label>
           <div className="row" style={{ flexWrap: 'wrap', gap: 8, fontSize: 15 }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <label className="payer-field">
               Pago por
-              <select
-                className="chip"
-                value={payerId}
-                onChange={(e) => setPayerId(e.target.value === 'many' ? 'many' : Number(e.target.value))}
-                style={{ background: 'var(--sereno)', border: 0, fontWeight: 700 }}
-              >
-                {group.members.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.isMe ? 'você' : m.name}
-                  </option>
-                ))}
-                <option value="many">várias pessoas</option>
-              </select>
+              <span className="payer-select-wrap">
+                <span className="payer-select-size" aria-hidden="true">{payerLabel}</span>
+                <select
+                  className="payer-select"
+                  value={payerId}
+                  onChange={(e) => setPayerId(e.target.value === 'many' ? 'many' : Number(e.target.value))}
+                >
+                  {group.members.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.isMe ? 'você' : m.name}
+                    </option>
+                  ))}
+                  <option value="many">várias pessoas</option>
+                </select>
+                <span className="payer-select-chevron" aria-hidden="true" />
+              </span>
             </label>
             <span>
               e dividido <b>{everyone ? 'entre todo o grupo' : word}</b>

@@ -86,6 +86,12 @@ button { cursor: pointer; }
 .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
 .chip { height: 40px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--borda); background: var(--branco); font-weight: 600; font-size: 14px; white-space: nowrap; }
 .chip[aria-pressed='true'] { background: var(--mata); border-color: var(--mata); color: #fff; }
+.payer-field { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.payer-select-wrap { position: relative; display: inline-grid; max-width: 100%; align-items: center; }
+.payer-select-size { height: 40px; padding: 0 34px 0 14px; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.payer-select-size { visibility: hidden; overflow: hidden; text-overflow: ellipsis; }
+.payer-select { position: absolute; inset: 0; width: 100%; min-width: 0; height: 40px; padding: 0 34px 0 14px; appearance: none; border: 0; border-radius: 999px; background: var(--sereno); font-size: 14px; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; }
+.payer-select-chevron { position: absolute; right: 14px; top: 50%; width: 7px; height: 7px; border-right: 1.7px solid currentColor; border-bottom: 1.7px solid currentColor; transform: translateY(-70%) rotate(45deg); pointer-events: none; }
 
 /* Switch */
 .switch { width: 52px; height: 32px; border-radius: 999px; background: #c9d7cd; padding: 3px; display: flex; flex: none; }
