@@ -706,3 +706,114 @@ describe('session key', () => {
     expect(await resolveSessionSecret({ ...env, SESSION_SECRET: 'definido' })).toBe('definido');
   });
 });
+
+describe('IA: atalhos e conferências', () => {
+  const draftStub = (draft: Partial<Awaited<ReturnType<AiAssistantGateway['draftExpense']>>>) => {
+    const calls: string[] = [];
+    const aiAssistant: AiAssistantGateway = {
+      draftExpense: async (text, _members, meMemberId) => {
+        calls.push(text);
+        return {
+          description: 'Item',
+          amountCents: null,
+          quantity: 1,
+          unitPriceCents: null,
+          category: 'geral',
+          payerMemberIds: [meMemberId],
+          participantMemberIds: null,
+          everyone: false,
+          confidence: 0.95,
+          note: null,
+          ...draft,
+        };
+      },
+      explainBalance: async () => {
+        throw new Error('IA fora do ar');
+      },
+    };
+    return { aiAssistant, calls };
+  };
+
+  async function setup(aiAssistant: AiAssistantGateway) {
+    h = createHarness({ aiAssistant });
+    const victor = await h.login(VICTOR, 'Victor Cosmo');
+    const group = await groupWith(victor, ['Ana Lima', 'Diego Rocha']);
+    const draft = (text: string) => h.call(`/groups/${group.id}/expenses/draft`, { cookie: victor, json: { text } });
+    return { victor, group, draft };
+  }
+
+  it('entende frases simples na hora, sem chamar a IA', async () => {
+    const stub = draftStub({});
+    const { group, draft } = await setup(stub.aiAssistant);
+
+    const everyone = await draft('mercado 240 todos');
+    expect(everyone.data).toMatchObject({ description: 'Mercado', amountCents: 24000, category: 'mercado', everyone: true, participantMemberIds: null, source: 'rules' });
+
+    const named = await draft('uber 32 com diego');
+    expect(named.data).toMatchObject({
+      description: 'Uber',
+      amountCents: 3200,
+      category: 'transporte',
+      everyone: false,
+      participantMemberIds: [group.byName.me, group.byName['Diego Rocha']],
+      source: 'rules',
+    });
+    expect(stub.calls).toEqual([]);
+
+    // Quantity, unit prices, "comigo" or someone else paying still go to the AI.
+    await draft('R$ 3,90 cada, peguei 6');
+    await draft('Ana pagou 50 no gás');
+    await draft('pizza 90 com carla');
+    expect(stub.calls).toHaveLength(3);
+  });
+
+  it('avisa quando o valor da IA não aparece no texto', async () => {
+    const stub = draftStub({ description: 'Mercado', amountCents: 9900 });
+    const { draft } = await setup(stub.aiAssistant);
+    const result = await draft('paguei 86 no mercado, divide comigo e Ana');
+    expect(result.data.confidence).toBeLessThanOrEqual(0.4);
+    expect(result.data.note).toContain('Confira o valor');
+    expect(result.data.source).toBe('ai');
+  });
+
+  it('aceita total calculado por unidade e tira da divisão quem não foi citado', async () => {
+    const stub = draftStub({ description: 'Creme de Leite', amountCents: 2340, quantity: 6, unitPriceCents: 390 });
+    const { draft } = await setup(stub.aiAssistant);
+    const ok = await draft('R$ 3,90 cada, peguei 6');
+    expect(ok.data.note).toBeNull();
+    expect(ok.data.confidence).toBe(0.95);
+
+    // The model puts Diego in the split, but the text only mentions Ana.
+    const invented = draftStub({});
+    const { group: g2, draft: draft2 } = await setup(invented.aiAssistant);
+    const ids = [g2.byName.me, g2.byName['Ana Lima'], g2.byName['Diego Rocha']];
+    invented.aiAssistant.draftExpense = async (_t, _m, me) => ({
+      description: 'Mercado',
+      amountCents: 8600,
+      quantity: 1,
+      unitPriceCents: null,
+      category: 'mercado',
+      payerMemberIds: [me],
+      participantMemberIds: ids,
+      everyone: false,
+      confidence: 0.9,
+      note: null,
+    });
+    const reviewed = await draft2('paguei 86 no mercado, divide comigo e Ana');
+    expect(reviewed.data.participantMemberIds).toEqual([g2.byName.me, g2.byName['Ana Lima']]);
+    expect(reviewed.data.note).toBe('Tirei Diego da divisão: não foi citado no texto.');
+  });
+
+  it('explica o saldo pelas contas quando a IA falha', async () => {
+    const stub = draftStub({});
+    const { victor, group } = await setup(stub.aiAssistant);
+    await h.call(`/groups/${group.id}/expenses`, {
+      cookie: victor,
+      json: { description: 'Leite', amountCents: 9000, spentOn: '2026-11-27', splitMode: 'equal', everyone: true },
+    });
+    const result = await h.call(`/groups/${group.id}/balance/explanation`, { cookie: victor, json: {} });
+    expect(result.status).toBe(200);
+    expect(result.data.source).toBe('rules');
+    expect(result.data.explanation).toBe('Você tem R$ 60,00 a receber. Nas despesas, você pagou R$ 60,00 a mais do que a sua parte (por exemplo, Leite em 27/11).');
+  });
+});

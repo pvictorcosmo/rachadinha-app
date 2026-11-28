@@ -57,7 +57,7 @@ export function GroupSettle() {
             <div aria-live="polite">
               <p style={{ margin: '2px 0 10px', fontSize: 14, lineHeight: 1.5 }}>{explanation.explanation}</p>
               <p className="muted" style={{ margin: '0 0 10px', fontSize: 12, lineHeight: 1.45 }}>
-                Base calculada pelo app: despesas {formatBRL(explanation.totals.expenseEffectCents, { signed: true })}; pagamentos feitos {formatBRL(explanation.totals.paymentsMadeCents)}; pagamentos recebidos {formatBRL(explanation.totals.paymentsReceivedCents)}. A IA não verifica transferências bancárias.
+                Base calculada pelo app: despesas {formatBRL(explanation.totals.expenseEffectCents, { signed: true })}; pagamentos feitos {formatBRL(explanation.totals.paymentsMadeCents)}; pagamentos recebidos {formatBRL(explanation.totals.paymentsReceivedCents)}. {explanation.source === 'rules' ? 'Explicação montada direto pelas contas do app.' : 'A IA não verifica transferências bancárias.'}
               </p>
               {explanation.expenses.length > 0 && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

@@ -208,11 +208,15 @@ export interface ExpenseDraftResponse {
   everyone: boolean;
   confidence: number;
   note: string | null;
+  /** "rules": understood instantly without AI (simple text); "ai": interpreted by the model. */
+  source?: 'rules' | 'ai';
 }
 
 export interface BalanceExplanationResponse {
   balanceCents: number;
   explanation: string;
+  /** "rules" when the explanation was written from the numbers (AI off or unreliable). */
+  source?: 'rules' | 'ai';
   expenses: { id: number; description: string; spentOn: string; amountCents: number; effectCents: number }[];
   totals: {
     expenseEffectCents: number;

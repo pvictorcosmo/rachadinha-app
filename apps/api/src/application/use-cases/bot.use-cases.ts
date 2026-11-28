@@ -135,7 +135,7 @@ async function handleReply(deps: Dependencies, user: User, to: string, replyId: 
 }
 
 /** Finds group members by what the person typed ("ana", "bruno"). */
-function matchNames(names: string[], members: Member[], me: Member): { matched: Member[]; missing: string[] } {
+export function matchNames(names: string[], members: Member[], me: Member): { matched: Member[]; missing: string[] } {
   const matched: Member[] = [];
   const missing: string[] = [];
   const others = members.filter((m) => m.id !== me.id);

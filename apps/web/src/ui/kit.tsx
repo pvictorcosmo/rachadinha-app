@@ -8,6 +8,7 @@ const ICONS = {
   back: 'M10 3 5 8l5 5',
   close: 'm4 4 8 8M12 4l-8 8',
   plus: 'M8 3v10M3 8h10',
+  minus: 'M3 8h10',
   home: 'M2 7.5 8 2.5l6 5V14H10v-4H6v4H2V7.5Z',
   swap: 'M2 5h11l-3-3M14 11H3l3 3',
   pulse: 'M1.5 8h3l2-5 3 10 2-5h3',

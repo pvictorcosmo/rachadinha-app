@@ -75,13 +75,13 @@ function amountInput(cents: number) {
   return (cents / 100).toFixed(2).replace('.', ',');
 }
 
+const MAX_QUANTITY = 100_000;
+
 function ExpenseForm({ group, existing }: { group: GroupDetail; existing?: ExpenseDetail }) {
   const navigate = useNavigate();
   const [priceMode, setPriceMode] = useState<'total' | 'unit'>(() => existing?.unitPriceCents ? 'unit' : 'total');
   const [amountText, setAmountText] = useState(() => existing ? amountInput(existing.unitPriceCents ?? existing.amountCents) : '');
-  const [quantityText, setQuantityText] = useState(() =>
-    existing && (existing.quantity > 1 || existing.unitPriceCents !== null) ? String(existing.quantity) : '',
-  );
+  const [quantityText, setQuantityText] = useState(() => String(existing?.quantity ?? 1));
   const [description, setDescription] = useState(existing?.description ?? '');
   const [category, setCategory] = useState<string>(existing?.category ?? 'geral');
   const [spentOn, setSpentOn] = useState(existing?.spentOn ?? new Date().toLocaleDateString('sv-SE'));
@@ -102,7 +102,14 @@ function ExpenseForm({ group, existing }: { group: GroupDetail; existing?: Expen
   const [aiBusy, setAiBusy] = useState(false);
 
   const enteredCents = parseAmountToCents(amountText) ?? 0;
-  const quantity = quantityText.trim() ? Number(quantityText) : priceMode === 'unit' ? 0 : 1;
+  const quantity = Number(quantityText);
+  /** − and + buttons; typing in the middle also works. With one unit, "total" and "each" are the same. */
+  const stepQuantity = (delta: number) => {
+    const current = Number.isSafeInteger(quantity) && quantity >= 1 ? quantity : 1;
+    const next = Math.min(MAX_QUANTITY, Math.max(1, current + delta));
+    setQuantityText(String(next));
+    if (next === 1) setPriceMode('total');
+  };
   const quantityValid = Number.isSafeInteger(quantity) && quantity >= 1 && quantity <= 100_000;
   const calculatedAmount = priceMode === 'unit' ? enteredCents * quantity : enteredCents;
   const amountCents = quantityValid && Number.isSafeInteger(calculatedAmount) && calculatedAmount <= 100_000_000 ? calculatedAmount : 0;
@@ -137,7 +144,7 @@ function ExpenseForm({ group, existing }: { group: GroupDetail; existing?: Expen
   const shareOf = (id: number) => shares.find((s) => s.memberId === id)?.cents;
 
   let status = '';
-  if (!quantityValid) status = 'Informe uma quantidade inteira maior que zero';
+  if (!quantityValid) status = 'A quantidade precisa ser de 1 a 100.000';
   else if (calculatedAmount > 100_000_000) status = 'O valor total passou do limite permitido';
   else if (!amountCents) status = priceMode === 'unit' ? 'Digite o preço por unidade' : 'Digite o valor total';
   else if (payerId === 'many' && payersTotal !== amountCents) status = `Quem pagou soma ${formatBRL(payersTotal)} de ${formatBRL(amountCents)}`;
@@ -191,7 +198,7 @@ function ExpenseForm({ group, existing }: { group: GroupDetail; existing?: Expen
         setPriceMode('unit');
         setAmountText(amountInput(draft.unitPriceCents));
       } else {
-        setQuantityText(draft.quantity > 1 ? String(draft.quantity) : '');
+        setQuantityText(String(Math.max(1, draft.quantity)));
         setPriceMode('total');
         if (draft.amountCents !== null) setAmountText(amountInput(draft.amountCents));
       }
@@ -221,6 +228,7 @@ function ExpenseForm({ group, existing }: { group: GroupDetail; existing?: Expen
         setIncluded(new Set());
       }
       if (draft.note) setAiNote(draft.note);
+      else if (draft.source === 'rules') setAiNote('Entendi na hora, sem precisar da IA. Confira os campos antes de salvar.');
       setAiConfidence(draft.confidence);
     } catch (e) {
       setError((e as Error).message);
@@ -276,29 +284,59 @@ function ExpenseForm({ group, existing }: { group: GroupDetail; existing?: Expen
         </div>
       )}
       <form className="content" onSubmit={submit} id="expense-form">
-        <div className="segmented" role="group" aria-label="Como informar o preço">
-          <button type="button" aria-pressed={priceMode === 'total'} onClick={() => setPriceMode('total')}>Valor total</button>
-          <button type="button" aria-pressed={priceMode === 'unit'} onClick={() => setPriceMode('unit')}>Por unidade</button>
-        </div>
         <label style={{ textAlign: 'center', display: 'block' }}>
-          <span style={{ fontSize: 13, color: 'var(--mudo)' }}>{priceMode === 'unit' ? 'Quanto custa cada unidade?' : 'Quanto foi no total?'}</span>
+          <span style={{ fontSize: 13, color: 'var(--mudo)' }}>{priceMode === 'unit' ? 'Quanto custa cada unidade?' : 'Quanto foi?'}</span>
           <input className="amount-input" inputMode="decimal" placeholder="R$ 0,00" value={amountText} onChange={(e) => setAmountText(e.target.value.replace(/[^\d.,]/g, ''))} autoFocus />
         </label>
-        <div className="quantity-row">
-          <label className="field">
-            Quantidade
-            <input className="input" type="number" inputMode="numeric" min="1" max="100000" step="1" placeholder={priceMode === 'unit' ? 'Ex.: 6' : 'Opcional'} value={quantityText} onChange={(event) => setQuantityText(event.target.value)} />
-          </label>
-          <span className="quantity-summary" aria-live="polite">
-            {quantityValid && amountCents > 0
-              ? priceMode === 'unit'
-                ? `${formatBRL(enteredCents)} × ${quantity} = ${formatBRL(amountCents)} total`
-                : quantity > 1
-                  ? `${quantity} unidades · ${formatBRL(amountCents)} total`
-                  : 'Lance unitário'
-              : priceMode === 'unit' ? 'Informe quantas unidades comprou' : 'Você pode informar quantas unidades comprou'}
-          </span>
-        </div>
+
+        <section className="card qty-card" aria-label="Quantidade">
+          <div className="qty-head">
+            <span className="grow">
+              <b style={{ display: 'block', fontSize: 15 }}>Quantidade</b>
+              <span className="sub">{quantity > 1 ? `${quantity} unidades` : 'Comprou mais de um? Toque no +'}</span>
+            </span>
+            <div className="stepper">
+              <button type="button" aria-label="Diminuir quantidade" disabled={!quantityValid || quantity <= 1} onClick={() => stepQuantity(-1)}>
+                <Icon name="minus" size={20} strokeWidth={2.2} />
+              </button>
+              <label>
+                <span className="sr-only">Quantidade</span>
+                <input
+                  inputMode="numeric"
+                  value={quantityText}
+                  onChange={(event) => setQuantityText(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                  onFocus={(event) => event.target.select()}
+                  onBlur={() => {
+                    const fixed = Math.min(MAX_QUANTITY, Math.max(1, Number(quantityText) || 1));
+                    setQuantityText(String(fixed));
+                    if (fixed === 1) setPriceMode('total');
+                  }}
+                />
+              </label>
+              <button type="button" className="add" aria-label="Aumentar quantidade" disabled={quantityValid && quantity >= MAX_QUANTITY} onClick={() => stepQuantity(1)}>
+                <Icon name="plus" size={20} strokeWidth={2.2} />
+              </button>
+            </div>
+          </div>
+
+          {quantity > 1 && (
+            <>
+              <div className="segmented" role="group" aria-label="O valor digitado é">
+                <button type="button" aria-pressed={priceMode === 'total'} onClick={() => setPriceMode('total')}>
+                  Valor de tudo
+                </button>
+                <button type="button" aria-pressed={priceMode === 'unit'} onClick={() => setPriceMode('unit')}>
+                  Valor de cada
+                </button>
+              </div>
+              {quantityValid && amountCents > 0 && (
+                <p className="qty-summary" aria-live="polite">
+                  {priceMode === 'unit' ? formatBRL(enteredCents) : `${amountCents % quantity ? '≈ ' : ''}${formatBRL(Math.round(amountCents / quantity))}`} × {quantity} = <b>{formatBRL(amountCents)}</b>
+                </p>
+              )}
+            </>
+          )}
+        </section>
 
         <div className="card flush">
           <label className="row" style={{ cursor: 'text' }}>
