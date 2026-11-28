@@ -65,7 +65,7 @@ export interface ReceiptGateway {
   store(key: string, bytes: Uint8Array, mimeType: string): Promise<void>;
   read(key: string): Promise<{ body: ReadableStream; mimeType: string } | null>;
   delete(key: string): Promise<void>;
-  extract(bytes: Uint8Array, mimeType: string): Promise<ReceiptItem[]>;
+  extract(bytes: Uint8Array, mimeType: string, details?: { bytes: Uint8Array; mimeType: string }[]): Promise<ReceiptItem[]>;
 }
 
 /** Everything a use case can touch. Built in infrastructure/container.ts; replaced piece by piece in tests. */

@@ -6,7 +6,14 @@ import { loadLedger } from './ledger.service';
 
 const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
-export async function extractReceipt(deps: Dependencies, user: User, groupId: number, bytes: Uint8Array, mimeType: string): Promise<{ receiptId: string; items: ReceiptItem[] }> {
+export async function extractReceipt(
+  deps: Dependencies,
+  user: User,
+  groupId: number,
+  bytes: Uint8Array,
+  mimeType: string,
+  details: { bytes: Uint8Array; mimeType: string }[] = [],
+): Promise<{ receiptId: string; items: ReceiptItem[] }> {
   const { me } = await loadLedger(deps, user, groupId);
   if (!ALLOWED_MIME_TYPES.has(mimeType)) throw invalid('Envie uma imagem JPG, PNG ou WebP.', 'receiptType');
   if (bytes.byteLength === 0 || bytes.byteLength > 8 * 1024 * 1024) throw invalid('A imagem precisa ter até 8 MB.', 'receiptSize');
@@ -15,7 +22,7 @@ export async function extractReceipt(deps: Dependencies, user: User, groupId: nu
   const objectKey = `receipts/${receiptId}`;
   await deps.receiptGateway.store(objectKey, bytes, mimeType);
   try {
-    const items = await deps.receiptGateway.extract(bytes, mimeType);
+    const items = await deps.receiptGateway.extract(bytes, mimeType, details);
     await deps.receipts.create({ id: receiptId, groupId, memberId: me.id, objectKey, mimeType, createdAt: deps.clock.now().toISOString() });
     return { receiptId, items };
   } catch (error) {

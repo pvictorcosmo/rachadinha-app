@@ -18,6 +18,38 @@ function amountInput(cents: number) {
   return (cents / 100).toFixed(2).replace('.', ',');
 }
 
+async function createReceiptDetailCrops(file: File): Promise<Blob[]> {
+  const image = await createImageBitmap(file);
+  try {
+    const horizontal = image.width >= image.height;
+    const length = horizontal ? image.width : image.height;
+    const cropLength = Math.ceil(length * 0.4);
+    const starts = [0, Math.round(length * 0.3), length - cropLength];
+    const crops: Blob[] = [];
+
+    for (const start of starts) {
+      const sx = horizontal ? start : 0;
+      const sy = horizontal ? 0 : start;
+      const sw = horizontal ? cropLength : image.width;
+      const sh = horizontal ? image.height : cropLength;
+      const scale = Math.min(1, 1800 / Math.max(sw, sh));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(sw * scale));
+      canvas.height = Math.max(1, Math.round(sh * scale));
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Não foi possível preparar os detalhes da foto. Tente outra imagem.');
+      context.drawImage(image, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+      const crop = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.86));
+      if (!crop) throw new Error('Não foi possível preparar os detalhes da foto. Tente outra imagem.');
+      crops.push(crop);
+    }
+
+    return crops;
+  } finally {
+    image.close();
+  }
+}
+
 export function ReceiptImport() {
   const groupId = Number(useParams().groupId);
   const { data: group, error, loading, reload } = useData(() => api.group(groupId), [groupId]);
@@ -61,7 +93,8 @@ function ReceiptReview({ group }: { group: GroupDetail }) {
     setBusy(true);
     setError('');
     try {
-      const result = await api.extractReceipt(group.id, file);
+      const detailCrops = await createReceiptDetailCrops(file);
+      const result = await api.extractReceipt(group.id, file, detailCrops);
       setReceiptId(result.receiptId);
       setItems(result.items.map((item, index) => ({
         ...item,
@@ -164,7 +197,7 @@ function ReceiptReview({ group }: { group: GroupDetail }) {
       <TopBar title="Ler recibo" back={`/grupos/${group.id}`} />
       <div className="content">
         <p className="muted" style={{ fontSize: 14, lineHeight: 1.5, margin: '0 4px' }}>
-          Envie uma foto nítida. A IA sugere os itens, mas você confere e escolhe como cada um será dividido antes de lançar.
+          Envie uma foto nítida, reta e bem iluminada, preenchendo o enquadramento com o recibo. A IA analisa a foto e detalhes ampliados; confira os itens e valores antes de lançar.
         </p>
         {!receiptId && (
           <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>

@@ -480,6 +480,7 @@ describe('expenses, payments and Pix', () => {
 
   it('stores receipt photos privately and links them to expenses after review', async () => {
     const stored = new Map<string, { bytes: Uint8Array; mimeType: string }>();
+    let extractedDetails: { bytes: Uint8Array; mimeType: string }[] = [];
     const receiptGateway: ReceiptGateway = {
       store: async (key, bytes, mimeType) => { stored.set(key, { bytes, mimeType }); },
       read: async (key) => {
@@ -490,19 +491,26 @@ describe('expenses, payments and Pix', () => {
         return { body: new Blob([copy]).stream(), mimeType: object.mimeType };
       },
       delete: async (key) => { stored.delete(key); },
-      extract: async () => [{ description: 'Arroz', amountCents: 250, category: 'mercado', confidence: 0.96 }],
+      extract: async (_bytes, _mimeType, details = []) => {
+        extractedDetails = details;
+        return [{ description: 'Arroz', amountCents: 250, category: 'mercado', confidence: 0.96 }];
+      },
     };
     h = createHarness({ receiptGateway });
     const victor = await h.login(VICTOR, 'Victor Cosmo');
     const group = await groupWith(victor, ['Ana Lima']);
     const form = new FormData();
     form.set('file', new Blob(['imagem-do-recibo'], { type: 'image/png' }), 'recibo.png');
+    form.append('details', new Blob(['detalhe-ampliado'], { type: 'image/jpeg' }), 'detalhe.jpg');
     const extracted = await h.call<{ receiptId: string; items: { description: string; amountCents: number }[] }>(`/groups/${group.id}/receipts/extract`, {
       cookie: victor,
       form,
     });
     expect(extracted.status).toBe(201);
     expect(extracted.data.items).toMatchObject([{ description: 'Arroz', amountCents: 250 }]);
+    expect(extractedDetails).toHaveLength(1);
+    expect(extractedDetails[0].mimeType).toBe('image/jpeg');
+    expect(new TextDecoder().decode(extractedDetails[0].bytes)).toBe('detalhe-ampliado');
 
     const created = await h.call<{ id: number }>(`/groups/${group.id}/expenses`, {
       cookie: victor,

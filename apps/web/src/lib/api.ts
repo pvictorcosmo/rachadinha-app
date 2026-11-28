@@ -90,9 +90,10 @@ export const api = {
   notificationConfig: () => request<{ vapidPublicKey: string; pushEnabled: boolean; emailEnabled: boolean }>('/notifications/config'),
   subscribePush: (subscription: PushSubscriptionJSON) => request('/notifications/subscriptions', { json: subscription }),
   unsubscribePush: (endpoint: string) => request('/notifications/subscriptions', { method: 'DELETE', json: { endpoint } }),
-  extractReceipt: (groupId: number, file: File) => {
+  extractReceipt: (groupId: number, file: File, details: Blob[] = []) => {
     const form = new FormData();
     form.set('file', file);
+    details.forEach((detail, index) => form.append('details', detail, `receipt-detail-${index + 1}.jpg`));
     return upload<ReceiptExtractionResponse>(`/groups/${groupId}/receipts/extract`, form);
   },
   deleteReceipt: (groupId: number, receiptId: string) => request(`/groups/${groupId}/receipts/${receiptId}`, { method: 'DELETE' }),

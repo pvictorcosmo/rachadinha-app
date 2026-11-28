@@ -92,7 +92,7 @@ groupRoutes.post('/groups/:groupId/reminders', async (c) => {
 
 groupRoutes.post('/groups/:groupId/receipts/extract', async (c) => {
   const length = Number(c.req.header('content-length') ?? 0);
-  if (length > 8 * 1024 * 1024 + 64 * 1024) return c.json({ message: 'A imagem precisa ter até 8 MB.', code: 'receiptSize' }, 400);
+  if (length > 12 * 1024 * 1024 + 64 * 1024) return c.json({ message: 'A imagem e os detalhes ampliados excedem o limite permitido.', code: 'receiptSize' }, 400);
   let form: FormData;
   try {
     form = await c.req.formData();
@@ -101,12 +101,27 @@ groupRoutes.post('/groups/:groupId/receipts/extract', async (c) => {
   }
   const file = form.get('file');
   if (!(file instanceof File)) return c.json({ message: 'Escolha uma imagem do recibo.', code: 'receiptFile' }, 400);
+  const detailFiles = form.getAll('details');
+  const validDetailFiles = detailFiles.filter((detail): detail is File => detail instanceof File && detail.type === 'image/jpeg');
+  if (
+    validDetailFiles.length !== detailFiles.length ||
+    validDetailFiles.length > 3 ||
+    validDetailFiles.some((detail) => detail.size === 0) ||
+    validDetailFiles.reduce((total, detail) => total + detail.size, 0) > 4 * 1024 * 1024
+  ) {
+    return c.json({ message: 'Os detalhes ampliados da imagem são inválidos. Selecione a foto novamente.', code: 'receiptDetails' }, 400);
+  }
+  const details = await Promise.all(validDetailFiles.map(async (detail) => ({
+    bytes: new Uint8Array(await detail.arrayBuffer()),
+    mimeType: detail.type,
+  })));
   const result = await extractReceipt(
     c.get('deps'),
     c.get('user'),
     intParam(c, 'groupId'),
     new Uint8Array(await file.arrayBuffer()),
     file.type,
+    details,
   );
   return c.json(result, 201);
 });
