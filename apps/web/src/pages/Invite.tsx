@@ -13,8 +13,12 @@ export function InvitePage() {
   const { data, error, loading, reload } = useData(() => api.invite(token), [token, user?.id]);
   const [choice, setChoice] = useState<number | 'new' | null>(null);
   const [guestName, setGuestName] = useState('');
+  const [guestPassword, setGuestPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [joinError, setJoinError] = useState('');
+  const [recoveryPassword, setRecoveryPassword] = useState('');
+  const [recoveryBusy, setRecoveryBusy] = useState(false);
+  const [recoveryError, setRecoveryError] = useState('');
 
   if (!ready || (loading && !data)) return <main className="screen"><Loading /></main>;
   if (error || !data) return <main className="screen"><ErrorState message={error ?? ''} retry={reload} /></main>;
@@ -28,7 +32,10 @@ export function InvitePage() {
     setJoinError('');
     try {
       if (!user) {
-        const { groupId } = await api.join(token, choice === 'new' ? { name: guestName.trim() } : { memberId: choice ?? undefined });
+        const { groupId } = await api.join(token, {
+          ...(choice === 'new' ? { name: guestName.trim() } : { memberId: choice ?? undefined }),
+          password: guestPassword,
+        });
         await refresh();
         navigate(`/grupos/${groupId}`, { replace: true });
         return;
@@ -42,14 +49,30 @@ export function InvitePage() {
     }
   }
 
+  async function recoverAccess() {
+    setRecoveryBusy(true);
+    setRecoveryError('');
+    try {
+      const { groupId } = await api.recoverGuest(token, recoveryPassword);
+      await refresh();
+      navigate(`/grupos/${groupId}`, { replace: true });
+    } catch (e) {
+      setRecoveryError((e as Error).message);
+      setRecoveryBusy(false);
+    }
+  }
+
   const guestNameMissing = !user && choice === 'new' && !guestName.trim();
+  const guestPasswordMissing = !user && guestPassword.length < 8;
   const cta = !user
-    ? choice === 'new'
+    ? guestPasswordMissing
+      ? 'Crie uma senha de 8 caracteres'
+      : choice === 'new'
       ? guestNameMissing
         ? 'Diga seu nome'
-        : 'Continuar sem criar conta'
+        : 'Definir senha e entrar'
       : selected
-        ? `Sou ${firstName(selected.name)}, continuar`
+        ? `Sou ${firstName(selected.name)}, definir senha`
         : 'Escolha seu nome'
     : selected
       ? `Sou ${firstName(selected.name)}, entrar`
@@ -101,14 +124,60 @@ export function InvitePage() {
             <input className="input" autoComplete="name" value={guestName} onChange={(event) => setGuestName(event.target.value)} placeholder="Paulo" />
           </label>
         )}
+        {!user && choice !== null && (
+          <>
+            <label className="field">
+              Crie uma senha para voltar a este grupo
+              <input
+                className="input"
+                type="password"
+                autoComplete="new-password"
+                minLength={8}
+                maxLength={200}
+                value={guestPassword}
+                onChange={(event) => setGuestPassword(event.target.value)}
+                placeholder="Pelo menos 8 caracteres"
+              />
+            </label>
+            <span className="muted" style={{ fontSize: 13 }}>Depois, no mesmo convite, você só precisa informar essa senha. Ela vale só para este grupo e deve ser diferente da senha das outras pessoas daqui.</span>
+          </>
+        )}
         {joinError && (
           <p className="error-text" role="alert">
             {joinError}
           </p>
         )}
+        {!user && (
+          <details className="card" style={{ marginTop: 12 }}>
+            <summary style={{ cursor: 'pointer', fontWeight: 700 }}>Já entrou antes? Recuperar acesso</summary>
+            <form
+              style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 12 }}
+              onSubmit={(event) => {
+                event.preventDefault();
+                void recoverAccess();
+              }}
+            >
+              <span className="muted" style={{ fontSize: 13 }}>No mesmo convite, informe a senha que criou para este grupo.</span>
+              <input
+                className="input"
+                type="password"
+                autoComplete="current-password"
+                maxLength={200}
+                value={recoveryPassword}
+                onChange={(event) => setRecoveryPassword(event.target.value)}
+                placeholder="Sua senha do grupo"
+                aria-label="Senha criada para este grupo"
+              />
+              {recoveryError && <p className="error-text" role="alert">{recoveryError}</p>}
+              <button className="btn outline" disabled={recoveryBusy || !recoveryPassword}>
+                {recoveryBusy ? 'Recuperando…' : 'Recuperar acesso'}
+              </button>
+            </form>
+          </details>
+        )}
       </div>
       <div className="bottom-bar">
-        <button type="button" className="btn" disabled={busy || guestNameMissing || choice === null} onClick={() => void join()}>
+        <button type="button" className="btn" disabled={busy || guestNameMissing || choice === null || guestPasswordMissing} onClick={() => void join()}>
           {cta}
         </button>
         <span className="muted" style={{ fontSize: 13, textAlign: 'center' }}>

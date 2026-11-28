@@ -15,7 +15,7 @@ Parecido com o Splitwise, pensado para o Brasil e para o celular.
 | Área | O que tem |
 |---|---|
 | Conta | Criar conta e entrar com e-mail e senha; "Entrar com Google" (opcional); trocar senha; nome; chave Pix (celular, CPF, CNPJ, e-mail ou aleatória) |
-| Grupos | Criar com nomes de quem ainda não tem conta; link de convite; entrar como convidado escolhendo um nome ou informando outro; criar uma conta depois para participar de mais grupos |
+| Grupos | Criar com nomes de quem ainda não tem conta; link de convite; entrar como convidado escolhendo um nome ou informando outro e criando uma senha; recuperar o acesso com o mesmo link e senha; criar uma conta depois para participar de mais grupos |
 | Despesas | Valor, descrição, data, categoria; **todo o grupo**; dividir igual, por valores, por % ou por cotas; um ou vários pagadores; comentários; apagar |
 | Saldos | Por grupo e por pessoa (aba Amigos); simplificar dívidas (liga/desliga por grupo) |
 | Acertos | Pagar com Pix copia e cola com o valor preenchido; "Já paguei", "Paguei em dinheiro", "Já recebi"; lembrar pelo WhatsApp |

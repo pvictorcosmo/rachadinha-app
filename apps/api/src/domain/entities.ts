@@ -13,6 +13,7 @@ export interface User {
   pixKey: string | null;
   pixKeyType: PixKeyType | null;
   guestGroupId: number | null;
+  guestPasswordHash: string | null;
   createdAt: string;
 }
 

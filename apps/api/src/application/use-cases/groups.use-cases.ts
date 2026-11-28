@@ -1,5 +1,5 @@
 import type { CreateGroupRequest, FriendSummary, GroupDetail, HomeResponse, InviteView } from '@rachadinha/shared';
-import { conflict, invalid, notFound } from '../../domain/domain-error';
+import { conflict, invalid, notFound, tooMany, unauthenticated } from '../../domain/domain-error';
 import type { Member, User } from '../../domain/entities';
 import { MESSAGES } from '../../domain/messages';
 import type { Dependencies } from '../ports/dependencies';
@@ -7,6 +7,19 @@ import { createSessionToken } from './auth.use-cases';
 import { effectOn, loadLedger } from './ledger.service';
 
 const cleanName = (name: string) => name.trim().replace(/\s+/g, ' ').slice(0, 60);
+const MIN_GUEST_PASSWORD_LENGTH = 8;
+const MAX_GUEST_PASSWORD_LENGTH = 200;
+const MAX_RECOVERY_FAILURES = 10;
+const RECOVERY_WINDOW_MS = 15 * 60 * 1000;
+
+export async function setGuestPassword(deps: Dependencies, user: User, password: string) {
+  if (user.guestGroupId === null) throw invalid(MESSAGES.guestPasswordUnavailable, 'guestPasswordUnavailable');
+  if (password.length < MIN_GUEST_PASSWORD_LENGTH || password.length > MAX_GUEST_PASSWORD_LENGTH) throw invalid(MESSAGES.passwordTooShort, 'password');
+  const guestPasswordHash = await deps.hasher.hmac(deps.secrets.sessionSecret, `guest-password:${user.guestGroupId}:${password}`);
+  const existing = await deps.users.findGuestByGroupAndPasswordHash(user.guestGroupId, guestPasswordHash);
+  if (existing && existing.id !== user.id) throw conflict(MESSAGES.guestPasswordTaken, 'guestPasswordTaken');
+  await deps.users.update(user.id, { guestPasswordHash });
+}
 
 export async function createGroup(deps: Dependencies, user: User, request: CreateGroupRequest) {
   if (user.guestGroupId !== null) throw invalid(MESSAGES.guestGroupOnly, 'guestGroupOnly');
@@ -186,7 +199,7 @@ export async function joinGroup(deps: Dependencies, user: User, token: string, c
 }
 
 /** Creates a session tied to the invited group, without requiring an e-mail or password. */
-export async function joinGroupAsGuest(deps: Dependencies, token: string, choice: { memberId?: number; name?: string }) {
+export async function joinGroupAsGuest(deps: Dependencies, token: string, choice: { memberId?: number; name?: string; password?: string }) {
   const group = await deps.groups.findByInviteToken(token);
   if (!group) throw notFound(MESSAGES.inviteNotFound, 'invite');
   const members = await deps.groups.members(group.id);
@@ -194,6 +207,10 @@ export async function joinGroupAsGuest(deps: Dependencies, token: string, choice
   if (choice.memberId && !target) throw conflict(MESSAGES.memberTaken, 'memberTaken');
   const name = cleanName(target?.name ?? choice.name ?? '');
   if (!name) throw invalid(MESSAGES.nameRequired, 'nameRequired');
+  const password = choice.password ?? '';
+  if (password.length < MIN_GUEST_PASSWORD_LENGTH || password.length > MAX_GUEST_PASSWORD_LENGTH) throw invalid(MESSAGES.passwordTooShort, 'password');
+  const guestPasswordHash = await deps.hasher.hmac(deps.secrets.sessionSecret, `guest-password:${group.id}:${password}`);
+  if (await deps.users.findGuestByGroupAndPasswordHash(group.id, guestPasswordHash)) throw conflict(MESSAGES.guestPasswordTaken, 'guestPasswordTaken');
 
   const user = await deps.users.create({
     name,
@@ -204,6 +221,7 @@ export async function joinGroupAsGuest(deps: Dependencies, token: string, choice
     pixKey: null,
     pixKeyType: null,
     guestGroupId: group.id,
+    guestPasswordHash,
     createdAt: deps.clock.now().toISOString(),
   });
   const now = deps.clock.now().toISOString();
@@ -224,4 +242,28 @@ export async function joinGroupAsGuest(deps: Dependencies, token: string, choice
   }
   await deps.activity.add({ groupId: group.id, memberId, kind: 'member_joined', data: {}, createdAt: now });
   return { groupId: group.id, user, sessionToken: await createSessionToken(deps, user.id) };
+}
+
+/** Restores a guest session with the password they set for this group. */
+export async function recoverGuestAccess(deps: Dependencies, token: string, password: string, clientIp: string) {
+  const group = await deps.groups.findByInviteToken(token);
+  if (!group) throw notFound(MESSAGES.inviteNotFound, 'invite');
+  const key = `guest-recovery:${group.id}:${clientIp}`;
+  const now = deps.clock.now();
+  const attempts = await deps.loginAttempts.find(key);
+  const windowOpen = attempts && now.getTime() - new Date(attempts.windowStart).getTime() < RECOVERY_WINDOW_MS;
+  if (windowOpen && attempts.failures >= MAX_RECOVERY_FAILURES) throw tooMany(MESSAGES.loginTooMany, 'loginTooMany');
+
+  const guestPasswordHash = await deps.hasher.hmac(deps.secrets.sessionSecret, `guest-password:${group.id}:${password}`);
+  const user = await deps.users.findGuestByGroupAndPasswordHash(group.id, guestPasswordHash);
+  if (!user) {
+    await deps.loginAttempts.save({
+      key,
+      failures: windowOpen ? attempts.failures + 1 : 1,
+      windowStart: windowOpen ? attempts.windowStart : now.toISOString(),
+    });
+    throw unauthenticated(MESSAGES.guestRecoveryInvalid, 'guestRecovery');
+  }
+  await deps.loginAttempts.remove(key);
+  return { groupId: group.id, sessionToken: await createSessionToken(deps, user.id) };
 }

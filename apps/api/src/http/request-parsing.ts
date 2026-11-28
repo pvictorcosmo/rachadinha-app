@@ -21,7 +21,9 @@ export const schemas = {
   createGroup: z.object({ name: z.string().max(60), memberNames: z.array(z.string().max(60)).max(50).optional() }),
   updateGroup: z.object({ name: z.string().max(60).optional(), simplifyDebts: z.boolean().optional() }),
   addMember: z.object({ name: z.string().max(60) }),
-  joinGroup: z.object({ memberId: id.optional(), name: z.string().max(60).optional() }),
+  joinGroup: z.object({ memberId: id.optional(), name: z.string().max(60).optional(), password: z.string().max(200).optional() }),
+  recoverGuest: z.object({ password: z.string().min(1).max(200) }),
+  guestPassword: z.object({ password: z.string().min(8).max(200) }),
   createExpense: z.object({
     description: z.string().max(80),
     amountCents: cents,

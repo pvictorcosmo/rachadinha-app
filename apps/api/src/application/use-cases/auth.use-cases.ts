@@ -52,7 +52,7 @@ export async function signup(deps: Dependencies, input: { name: string; email: s
 
   const passwordHash = await deps.passwords.hash(input.password);
   const user = currentUser
-    ? await deps.users.update(currentUser.id, { name, email, passwordHash, guestGroupId: null })
+    ? await deps.users.update(currentUser.id, { name, email, passwordHash, guestGroupId: null, guestPasswordHash: null })
     : await deps.users.create({
         name,
         email,
@@ -62,6 +62,7 @@ export async function signup(deps: Dependencies, input: { name: string; email: s
         pixKey: null,
         pixKeyType: null,
         guestGroupId: null,
+        guestPasswordHash: null,
         createdAt: deps.clock.now().toISOString(),
       });
   return { user, sessionToken: await createSessionToken(deps, user.id) };
@@ -115,6 +116,7 @@ export async function loginWithGoogle(deps: Dependencies, code: string, redirect
       pixKey: null,
       pixKeyType: null,
       guestGroupId: null,
+      guestPasswordHash: null,
       createdAt: deps.clock.now().toISOString(),
     });
   }

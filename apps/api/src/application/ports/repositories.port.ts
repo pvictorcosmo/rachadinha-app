@@ -6,10 +6,11 @@ export interface UserRepository {
   findById(id: number): Promise<User | null>;
   findByEmail(email: string): Promise<User | null>;
   findByGoogleSub(sub: string): Promise<User | null>;
+  findGuestByGroupAndPasswordHash(groupId: number, passwordHash: string): Promise<User | null>;
   /** Matches any of the given phone forms (with or without the extra 9). Used by the WhatsApp bot. */
   findByPhones(phones: string[]): Promise<User | null>;
   create(user: Omit<User, 'id'>): Promise<User>;
-  update(id: number, changes: Partial<Pick<User, 'name' | 'email' | 'pixKey' | 'pixKeyType' | 'phone' | 'passwordHash' | 'googleSub' | 'guestGroupId'>>): Promise<User>;
+  update(id: number, changes: Partial<Pick<User, 'name' | 'email' | 'pixKey' | 'pixKeyType' | 'phone' | 'passwordHash' | 'googleSub' | 'guestGroupId' | 'guestPasswordHash'>>): Promise<User>;
   deleteGuest(id: number): Promise<void>;
 }
 

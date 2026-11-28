@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import type { CreateExpenseRequest } from '@rachadinha/shared';
 import { listActivity } from '../../application/use-cases/activity.use-cases';
 import { addComment, createExpense, deleteExpense, expenseDetail, pixToMember, recordSettlement } from '../../application/use-cases/expenses.use-cases';
-import { addPlaceholderMember, createGroup, groupDetail, home, joinGroup, joinGroupAsGuest, updateGroup, viewInvite } from '../../application/use-cases/groups.use-cases';
+import { addPlaceholderMember, createGroup, groupDetail, home, joinGroup, joinGroupAsGuest, recoverGuestAccess, setGuestPassword, updateGroup, viewInvite } from '../../application/use-cases/groups.use-cases';
 import { invalid } from '../../domain/domain-error';
 import type { ApiEnv } from '../http-context';
 import { currentUser, requireSession, setSessionCookie } from '../middleware/session';
@@ -28,6 +28,20 @@ groupRoutes.post('/invites/:token/join', async (c) => {
   const result = await joinGroupAsGuest(c.get('deps'), c.req.param('token'), body);
   setSessionCookie(c, result.sessionToken);
   return c.json({ groupId: result.groupId });
+});
+
+groupRoutes.post('/invites/:token/recover', async (c) => {
+  const { password } = await readBody(c, schemas.recoverGuest);
+  const clientIp = c.req.header('cf-connecting-ip') ?? 'unknown';
+  const result = await recoverGuestAccess(c.get('deps'), c.req.param('token'), password, clientIp);
+  setSessionCookie(c, result.sessionToken);
+  return c.json({ groupId: result.groupId });
+});
+
+groupRoutes.post('/guest-password', requireSession, async (c) => {
+  const { password } = await readBody(c, schemas.guestPassword);
+  await setGuestPassword(c.get('deps'), c.get('user'), password);
+  return c.json({ ok: true });
 });
 
 groupRoutes.post('/groups', async (c) => {

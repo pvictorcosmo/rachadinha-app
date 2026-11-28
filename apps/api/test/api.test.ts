@@ -145,9 +145,10 @@ describe('convite sem cadastro', () => {
     const invitedGroup = await groupWith(owner, ['Paulo']);
     const token = invitedGroup.detail.inviteToken;
     expect((await h.call<InviteView>(`/invites/${token}`)).data.alreadyMember).toBe(false);
+    const guestPassword = 'senha-paulo-segura';
 
     const joined = await h.call(`/invites/${token}/join`, {
-      json: { memberId: invitedGroup.byName.Paulo },
+      json: { memberId: invitedGroup.byName.Paulo, password: guestPassword },
     });
     expect(joined.status).toBe(200);
     expect(joined.cookie).toMatch(/^rch_session=/);
@@ -181,9 +182,19 @@ describe('convite sem cadastro', () => {
       ).status,
     ).toBe(201);
 
+    expect((await h.call(`/invites/${token}/recover`, { json: { password: 'senha-incorreta' } })).status).toBe(401);
+    const recovered = await h.call(`/invites/${token}/recover`, { json: { password: guestPassword } });
+    expect(recovered.status).toBe(200);
+    const recoveredGroup = await h.call<GroupDetail>(`/groups/${invitedGroup.id}`, { cookie: recovered.cookie });
+    expect(recoveredGroup.data.meMemberId).toBe(guestMemberId);
+    expect((await h.call('/guest-password', { cookie: recovered.cookie, json: { password: 'nova-senha-paulo' } })).status).toBe(200);
+    expect((await h.call(`/invites/${token}/recover`, { json: { password: guestPassword } })).status).toBe(401);
+    expect((await h.call(`/invites/${token}/recover`, { json: { password: 'nova-senha-paulo' } })).status).toBe(200);
+
     const anotherGroup = await groupWith(owner, []);
     expect((await h.call('/groups', { cookie: guestCookie, json: { name: 'Outro grupo' } })).data.code).toBe('guestGroupOnly');
     expect((await h.call(`/invites/${anotherGroup.detail.inviteToken}/join`, { cookie: guestCookie, json: {} })).data.code).toBe('guestGroupOnly');
+    expect((await h.call(`/invites/${anotherGroup.detail.inviteToken}/recover`, { json: { password: guestPassword } })).status).toBe(401);
     expect((await h.call(`/groups/${anotherGroup.id}`, { cookie: guestCookie })).status).toBe(404);
     expect((await h.call<HomeResponse>('/home', { cookie: guestCookie })).data.groups).toHaveLength(1);
 
@@ -194,12 +205,37 @@ describe('convite sem cadastro', () => {
     expect(upgraded.status).toBe(200);
     expect(upgraded.data.user).toMatchObject({ email: 'paulo@email.com', isGuest: false, hasPassword: true });
     expect((await h.call('/groups', { cookie: guestCookie, json: { name: 'Agora posso criar' } })).status).toBe(201);
+    expect((await h.call(`/invites/${token}/recover`, { json: { password: 'nova-senha-paulo' } })).status).toBe(401);
+  });
+
+  it('não permite a mesma senha para duas pessoas no mesmo grupo', async () => {
+    const owner = await h.login(VICTOR, 'Victor Cosmo');
+    const group = await groupWith(owner, []);
+    const token = group.detail.inviteToken;
+    const first = await h.call(`/invites/${token}/join`, { json: { name: 'Alex', password: 'senha-segura-1' } });
+    expect(first.status).toBe(200);
+
+    const duplicate = await h.call(`/invites/${token}/join`, { json: { name: 'Bruna', password: 'senha-segura-1' } });
+    expect(duplicate.data.code).toBe('guestPasswordTaken');
+  });
+
+  it('limita tentativas de recuperação de senha', async () => {
+    const owner = await h.login(VICTOR, 'Victor Cosmo');
+    const group = await groupWith(owner, []);
+    const token = group.detail.inviteToken;
+    await h.call(`/invites/${token}/join`, { json: { name: 'Ana', password: 'senha-segura-1' } });
+
+    for (let attempt = 0; attempt < 10; attempt++) {
+      expect((await h.call(`/invites/${token}/recover`, { json: { password: 'senha-errada-1' } })).status).toBe(401);
+    }
+    expect((await h.call(`/invites/${token}/recover`, { json: { password: 'senha-segura-1' } })).status).toBe(429);
   });
 
   it('pede um nome quando a pessoa não aparece na lista', async () => {
     const owner = await h.login(VICTOR, 'Victor Cosmo');
     const group = await groupWith(owner, []);
-    const joined = await h.call(`/invites/${group.detail.inviteToken}/join`, { json: { name: '  Ana  ' } });
+    expect((await h.call(`/invites/${group.detail.inviteToken}/join`, { json: { name: 'Ana', password: 'curta' } })).data.code).toBe('password');
+    const joined = await h.call(`/invites/${group.detail.inviteToken}/join`, { json: { name: '  Ana  ', password: 'senha-segura-1' } });
     expect(joined.status).toBe(200);
     expect((await h.call('/me', { cookie: joined.cookie })).data.user).toMatchObject({ name: 'Ana', isGuest: true });
   });

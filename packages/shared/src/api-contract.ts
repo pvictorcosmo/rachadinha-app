@@ -201,6 +201,8 @@ export interface JoinGroupRequest {
   memberId?: number;
   /** …or join as someone new. */
   name?: string;
+  /** Guest-only password used to recover this group access. */
+  password?: string;
 }
 
 export interface ActivityItem {

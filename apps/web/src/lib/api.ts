@@ -52,6 +52,7 @@ export const api = {
   googleUrl: (next: string) => `/api/auth/google?depois=${encodeURIComponent(next)}`,
   logout: () => request('/auth/logout', { json: {} }),
   updateMe: (changes: UpdateMeRequest) => request<MeResponse>('/me', { method: 'PATCH', json: changes }),
+  setGuestPassword: (password: string) => request('/guest-password', { json: { password } }),
 
   home: () => request<HomeResponse>('/home'),
   activity: () => request<ActivityItem[]>('/activity'),
@@ -69,5 +70,6 @@ export const api = {
   pix: (groupId: number, toMemberId: number, amountCents: number) => request<PixResponse>(`/groups/${groupId}/pix?to=${toMemberId}&amount=${amountCents}`),
 
   invite: (token: string) => request<InviteView>(`/invites/${encodeURIComponent(token)}`),
-  join: (token: string, choice: { memberId?: number; name?: string }) => request<{ groupId: number }>(`/invites/${encodeURIComponent(token)}/join`, { json: choice }),
+  join: (token: string, choice: { memberId?: number; name?: string; password?: string }) => request<{ groupId: number }>(`/invites/${encodeURIComponent(token)}/join`, { json: choice }),
+  recoverGuest: (token: string, password: string) => request<{ groupId: number }>(`/invites/${encodeURIComponent(token)}/recover`, { json: { password } }),
 };
