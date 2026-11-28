@@ -1,0 +1,21 @@
+/** User-facing copy (pt-BR). Short, plain, says what happened and what to do. */
+export const MESSAGES = {
+  invalidPhone: 'Esse número não parece um celular do Brasil. Confira o DDD e tente de novo.',
+  codeTooSoon: 'Acabamos de mandar um código. Espere alguns segundos para pedir outro.',
+  codeInvalid: 'Código errado ou vencido. Confira no WhatsApp ou peça um novo.',
+  codeTooManyAttempts: 'Muitas tentativas. Peça um código novo.',
+  nameRequired: 'Diga seu nome para criar sua conta.',
+  sessionExpired: 'Sua sessão terminou. Entre de novo com o seu celular.',
+  groupNotFound: 'Grupo não encontrado. Ele pode ter sido apagado ou você não faz parte dele.',
+  inviteNotFound: 'Esse convite não vale mais. Peça um link novo para quem te chamou.',
+  memberTaken: 'Alguém já entrou com esse nome. Escolha outro ou entre como pessoa nova.',
+  memberNotInGroup: 'Uma das pessoas não faz parte deste grupo.',
+  expenseNotFound: 'Despesa não encontrada. Talvez alguém tenha apagado.',
+  payersMismatch: 'A soma de quem pagou precisa dar o valor total.',
+  splitNoParticipants: 'Escolha pelo menos uma pessoa para dividir.',
+  splitExactMismatch: 'Os valores de cada pessoa precisam somar o total.',
+  splitPercentMismatch: 'As porcentagens precisam somar 100%.',
+  splitInvalidValue: 'Algum valor da divisão está errado.',
+  settlementSamePerson: 'Escolha duas pessoas diferentes.',
+  noPixKey: (name: string) => `${name} ainda não cadastrou a chave Pix. Peça para cadastrar em Conta, ou registre que pagou em dinheiro.`,
+} as const;

@@ -1,0 +1,7 @@
+# Copy to .dev.vars (ignored by git). Used by `npm run dev` and `wrangler pages dev`.
+# Without the WHATSAPP_* values, login codes and bot replies are printed in the terminal.
+SESSION_SECRET=troque-por-um-texto-longo-e-aleatorio
+# WHATSAPP_PHONE_NUMBER_ID=
+# WHATSAPP_ACCESS_TOKEN=
+# WHATSAPP_APP_SECRET=
+# WHATSAPP_VERIFY_TOKEN=

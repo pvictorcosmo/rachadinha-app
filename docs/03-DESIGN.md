@@ -1,0 +1,33 @@
+# Design
+
+Telas desenhadas no canvas de design (página "v2 · celular"). O app segue a mesma linguagem do Sophia 15 anos:
+cartões brancos arredondados, botões em pílula, barra de ação fixa embaixo, uma ação principal por tela.
+
+## Paleta Mata e Limão (única, usada em tudo)
+
+| Nome | Cor | Uso |
+|---|---|---|
+| Mata | `#12332C` | texto, botão principal, cartão de saldo |
+| Mata 2 | `#1C4A40` | superfícies sobre o Mata |
+| Limão | `#C6EF5E` | destaque, "Pagar com Pix", botão +, seleção |
+| Sereno | `#EDF3EE` | fundo das telas |
+| Borda | `#D3E0D6` | campos e divisórias |
+| Mudo | `#5B6E66` | texto de apoio (5,6:1 no branco) |
+| Recebe | `#1E7A4E` / fundo `#E3F3E9` | te devem, pago |
+| Deve | `#C24A24` / fundo `#FCE9E1` | você deve, apagar |
+
+Avatares: limão (você), e pastéis com texto escuro: `#FCE9E1/#8E3418`, `#DDE9F8/#244F86`, `#F2E6D3/#6E4A1E`, `#E7E2F6/#4E3F94`.
+Tokens em `apps/web/src/styles.css`.
+
+## Tipografia
+
+- **Bricolage Grotesque** 700: títulos e valores (R$ 312,40).
+- **Figtree** 400–700: todo o resto. Corpo 16 px, rótulos 14 px, apoio 13 px.
+
+## Regras
+
+- Dinheiro sempre com sinal **+** ou **−**, nunca só pela cor.
+- Cartões raio 24, campos raio 14, botões em pílula: principal 56 px, secundário 44 px.
+- Sombra só na barra fixa, tingida de Mata. Sem gradientes decorativos, sem emoji na interface.
+- Botões reais, `<label>` em todo campo, foco visível, `prefers-reduced-motion` respeitado.
+- Textos curtos, em voz ativa, letra minúscula fora do início da frase.
