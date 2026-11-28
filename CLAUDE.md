@@ -1,7 +1,8 @@
 # Rachadinha – dividir conta sem climão
 
 App web (celular primeiro) para dividir despesas entre amigos, casa e viagem, parecido com o Splitwise,
-com acerto por Pix e um bot no WhatsApp que lança despesas pelo privado ("leite 100 todos").
+com acerto por Pix. Login por e-mail e senha (e "Entrar com Google", opcional). Custo zero na Cloudflare.
+O bot do WhatsApp ("leite 100 todos") está pronto no código mas **desligado** nesta primeira versão.
 
 - **Idioma:** toda a interface em português do Brasil. Código, tabelas e rotas em inglês.
 - **Público:** pessoas comuns no celular. Simples acima de tudo.
@@ -13,7 +14,7 @@ com acerto por Pix e um bot no WhatsApp que lança despesas pelo privado ("leite
 | `docs/01-PRODUTO.md` | Funcionalidades e regras de negócio (todo o grupo, centavos, simplificação) |
 | `docs/02-ARQUITETURA.md` | Stack, dados, API, segurança |
 | `docs/03-DESIGN.md` | Paleta Mata e Limão, tipografia, regras visuais |
-| `docs/04-WHATSAPP.md` | Bot: o que entende, fluxo, modelos da Meta, configuração |
+| `docs/04-WHATSAPP.md` | Bot (desligado por enquanto): o que entende, fluxo, modelos da Meta, como ligar |
 
 ## Regras do projeto
 
@@ -36,7 +37,7 @@ com acerto por Pix e um bot no WhatsApp que lança despesas pelo privado ("leite
 ```bash
 npm install
 npm run dev          # API local (Node + SQLite em .local-data/) + Vite em http://localhost:5173
-npm run bot -- 5585988124410 "leite 100 todos"   # simula o WhatsApp no servidor local
+npm run bot -- 5585988124410 "leite 100 todos"   # simula o bot (celular cadastrado em Conta)
 npm test             # Vitest (unidade + API + bot, com as migrations reais)
 npm run typecheck
 npm run build

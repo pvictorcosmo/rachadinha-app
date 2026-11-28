@@ -30,7 +30,7 @@ export function Welcome() {
         sem <span style={{ color: 'var(--limao)' }}>climão</span>.
       </h1>
       <p style={{ margin: '14px 0 28px', fontSize: 17, lineHeight: 1.45, color: '#C9DAD1' }}>Lance o gasto, o app calcula quem deve quanto e você acerta no Pix.</p>
-      <Link to={loginLink} className="btn lime">
+      <Link to={`${loginLink}&modo=criar`} className="btn lime">
         Começar
       </Link>
       <Link to={loginLink} className="btn ghost" style={{ marginTop: 6 }}>

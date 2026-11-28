@@ -1,5 +1,7 @@
 import { createLocalEnv, signWebhook, webhookPayload } from '../../../tools/local-runtime/local-env';
+import type { GoogleOAuth } from '../src/application/ports/dependencies';
 import { createApi } from '../src/http/app';
+import { Pbkdf2PasswordHasher } from '../src/infrastructure/crypto/pbkdf2-password-hasher';
 import { createDependencies } from '../src/infrastructure/container';
 import { RecordingWhatsAppGateway } from '../src/infrastructure/whatsapp/recording-whatsapp.gateway';
 
@@ -7,11 +9,19 @@ import { RecordingWhatsAppGateway } from '../src/infrastructure/whatsapp/recordi
  * Runs the real API in-process: real routes, use cases, SQL and migrations on Node's SQLite,
  * with a WhatsApp gateway that records what would have been sent.
  */
-export function createHarness() {
+export function createHarness(options: { google?: GoogleOAuth } = {}) {
   const { env, database } = createLocalEnv();
   const whatsapp = new RecordingWhatsAppGateway();
   let now: string | undefined;
-  const api = createApi((bindings) => ({ ...createDependencies({ ...bindings, FIXED_NOW: now }), whatsapp }));
+  // Fewer PBKDF2 rounds keep the tests fast; production uses 100 000.
+  const passwords = new Pbkdf2PasswordHasher(1000);
+  const api = createApi((bindings) => ({
+    ...createDependencies({ ...bindings, FIXED_NOW: now }),
+    whatsapp,
+    passwords,
+    google: options.google ?? null,
+    whatsappEnabled: true,
+  }));
   let messageSeq = 0;
 
   async function call<T = any>(path: string, options: { method?: string; json?: unknown; cookie?: string; headers?: Record<string, string>; body?: string } = {}) {
@@ -30,19 +40,21 @@ export function createHarness() {
     } catch {
       data = text;
     }
-    const cookie = response.headers.get('set-cookie')?.split(';')[0];
+    // The session cookie when one is set; otherwise the first cookie (e.g. the Google state).
+    const cookies = response.headers.getSetCookie().map((c) => c.split(';')[0]);
+    const cookie = cookies.find((c) => c.startsWith('rch_session=') && c !== 'rch_session=') ?? cookies[0];
     return { status: response.status, data: data as T & { message?: string; code?: string }, cookie };
   }
 
-  /** Logs in (creating the account the first time) and returns the session cookie. */
+  /**
+   * Creates an account (e-mail <phone>@teste.dev) with that celular registered for the WhatsApp bot,
+   * and returns the session cookie.
+   */
   async function login(phone: string, name: string) {
     now = undefined;
-    await call('/auth/code', { json: { phone } });
-    const template = [...whatsapp.sent].reverse().find((m) => m.kind === 'template' && m.template === 'codigo_de_acesso');
-    if (!template || template.kind !== 'template') throw new Error('no login code sent');
-    const result = await call('/auth/verify', { json: { phone, code: template.params[0], name } });
-    if (result.status !== 200) throw new Error(`login failed: ${JSON.stringify(result.data)}`);
-    whatsapp.clear();
+    const result = await call('/auth/signup', { json: { name, email: `${phone}@teste.dev`, password: 'senha-segura-1' } });
+    if (result.status !== 201) throw new Error(`signup failed: ${JSON.stringify(result.data)}`);
+    await call('/me', { method: 'PATCH', cookie: result.cookie, json: { phone } });
     return result.cookie!;
   }
 

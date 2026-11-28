@@ -14,34 +14,50 @@ export interface ApiError {
 export interface UserView {
   id: number;
   name: string;
-  phone: string;
+  email: string;
+  /** Only used by the WhatsApp bot (optional, off in the first version). */
+  phone: string | null;
   pixKey: string | null;
   pixKeyType: PixKeyType | null;
+  hasPassword: boolean;
 }
 
 export interface MeResponse {
   user: UserView | null;
 }
 
-export interface RequestCodeRequest {
-  phone: string;
+/** Which ways to log in are available on this deployment. */
+export interface AuthOptions {
+  google: boolean;
+  whatsappBot: boolean;
 }
 
-export interface VerifyCodeRequest {
-  phone: string;
-  code: string;
-  /** Required the first time (new account). */
-  name?: string;
+export interface SignupRequest {
+  name: string;
+  email: string;
+  password: string;
 }
 
-export interface VerifyCodeResponse {
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface AuthResponse {
   user: UserView;
+}
+
+export interface ChangePasswordRequest {
+  /** Required when the account already has a password. */
+  currentPassword?: string;
+  newPassword: string;
 }
 
 export interface UpdateMeRequest {
   name?: string;
   pixKey?: string | null;
   pixKeyType?: PixKeyType | null;
+  phone?: string | null;
 }
 
 export interface GroupSummary {

@@ -2,20 +2,21 @@
 
 CREATE TABLE users (
   id INTEGER PRIMARY KEY,
-  phone TEXT NOT NULL UNIQUE,              -- digits with 55, e.g. 5585988124410
   name TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE,              -- lower case
+  password_hash TEXT,                      -- pbkdf2$<iterations>$<salt>$<hash>; NULL for Google-only accounts
+  google_sub TEXT UNIQUE,                  -- Google account id, when linked
+  phone TEXT UNIQUE,                       -- digits with 55; only used by the WhatsApp bot (optional)
   pix_key TEXT,
   pix_key_type TEXT CHECK (pix_key_type IN ('cpf','cnpj','phone','email','random')),
   created_at TEXT NOT NULL
 );
 
--- One pending login code per phone; only the hash is stored.
-CREATE TABLE login_codes (
-  phone TEXT PRIMARY KEY,
-  code_hash TEXT NOT NULL,
-  expires_at TEXT NOT NULL,
-  attempts INTEGER NOT NULL DEFAULT 0,
-  sent_at TEXT NOT NULL
+-- Failed logins per e-mail, to slow down password guessing.
+CREATE TABLE login_attempts (
+  key TEXT PRIMARY KEY,
+  failures INTEGER NOT NULL,
+  window_start TEXT NOT NULL
 );
 
 CREATE TABLE expense_groups (

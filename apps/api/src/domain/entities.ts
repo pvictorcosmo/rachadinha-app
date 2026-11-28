@@ -4,19 +4,21 @@ import type { PixKeyType, SplitMode } from '@rachadinha/shared';
 
 export interface User {
   id: number;
-  phone: string;
   name: string;
+  /** Lower case. */
+  email: string;
+  passwordHash: string | null;
+  googleSub: string | null;
+  phone: string | null;
   pixKey: string | null;
   pixKeyType: PixKeyType | null;
   createdAt: string;
 }
 
-export interface LoginCode {
-  phone: string;
-  codeHash: string;
-  expiresAt: string;
-  attempts: number;
-  sentAt: string;
+export interface LoginAttempts {
+  key: string;
+  failures: number;
+  windowStart: string;
 }
 
 export interface Group {

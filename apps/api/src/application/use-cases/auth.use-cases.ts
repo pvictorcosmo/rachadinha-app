@@ -1,64 +1,121 @@
-import { normalizePhone, phoneVariants, type PixKeyType, type UserView } from '@rachadinha/shared';
-import { invalid, tooMany, unauthenticated } from '../../domain/domain-error';
+import { normalizePhone, type PixKeyType, type UserView } from '@rachadinha/shared';
+import { conflict, invalid, tooMany, unauthenticated } from '../../domain/domain-error';
 import type { User } from '../../domain/entities';
 import { MESSAGES } from '../../domain/messages';
 import type { Dependencies } from '../ports/dependencies';
 
 /**
- * Login without password: a 6-digit code sent as a WhatsApp authentication template.
+ * Login with e-mail and password (no external service, no cost) or "Entrar com Google" when configured.
  * The session is a signed token "userId.expiresAtSeconds.hmac" kept in an HttpOnly cookie.
  */
-export const CODE_TTL_MS = 10 * 60 * 1000;
-export const CODE_RESEND_MS = 30 * 1000;
-export const CODE_MAX_ATTEMPTS = 5;
 export const SESSION_TTL_SECONDS = 60 * 24 * 60 * 60;
-
-const codeHash = (deps: Dependencies, phone: string, code: string) => deps.hasher.hmac(deps.secrets.sessionSecret, `login:${phone}:${code}`);
+export const MIN_PASSWORD_LENGTH = 8;
+const MAX_FAILURES = 10;
+const FAILURE_WINDOW_MS = 15 * 60 * 1000;
 
 export function toUserView(user: User): UserView {
-  return { id: user.id, name: user.name, phone: user.phone, pixKey: user.pixKey, pixKeyType: user.pixKeyType };
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    phone: user.phone,
+    pixKey: user.pixKey,
+    pixKeyType: user.pixKeyType,
+    hasPassword: !!user.passwordHash,
+  };
 }
 
-export async function requestLoginCode(deps: Dependencies, rawPhone: string): Promise<{ phone: string; isNewUser: boolean }> {
-  const phone = normalizePhone(rawPhone);
-  if (!phone) throw invalid(MESSAGES.invalidPhone, 'phone');
-  const now = deps.clock.now();
-  const existing = await deps.loginCodes.find(phone);
-  if (existing && now.getTime() - new Date(existing.sentAt).getTime() < CODE_RESEND_MS) throw tooMany(MESSAGES.codeTooSoon, 'codeTooSoon');
+export function normalizeEmail(raw: string): string {
+  const email = raw.trim().toLowerCase();
+  if (email.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw invalid(MESSAGES.invalidEmail, 'email');
+  return email;
+}
 
-  const code = deps.random.digits(6);
-  await deps.loginCodes.save({
-    phone,
-    codeHash: await codeHash(deps, phone, code),
-    expiresAt: new Date(now.getTime() + CODE_TTL_MS).toISOString(),
-    attempts: 0,
-    sentAt: now.toISOString(),
+const cleanName = (raw: string) => raw.trim().replace(/\s+/g, ' ').slice(0, 60);
+
+function checkPassword(password: string) {
+  if (password.length < MIN_PASSWORD_LENGTH) throw invalid(MESSAGES.passwordTooShort, 'password');
+  if (password.length > 200) throw invalid(MESSAGES.passwordTooShort, 'password');
+}
+
+export async function signup(deps: Dependencies, input: { name: string; email: string; password: string }) {
+  const name = cleanName(input.name ?? '');
+  if (!name) throw invalid(MESSAGES.nameRequired, 'nameRequired');
+  const email = normalizeEmail(input.email ?? '');
+  checkPassword(input.password ?? '');
+  if (await deps.users.findByEmail(email)) throw conflict(MESSAGES.emailTaken, 'emailTaken');
+  const user = await deps.users.create({
+    name,
+    email,
+    passwordHash: await deps.passwords.hash(input.password),
+    googleSub: null,
+    phone: null,
+    pixKey: null,
+    pixKeyType: null,
+    createdAt: deps.clock.now().toISOString(),
   });
-  await deps.whatsapp.sendTemplate(phone, deps.secrets.templates.loginCode, [code], { copyCode: code });
-  const user = await deps.users.findByPhones(phoneVariants(phone));
-  return { phone, isNewUser: !user };
+  return { user, sessionToken: await createSessionToken(deps, user.id) };
 }
 
-export async function verifyLoginCode(deps: Dependencies, rawPhone: string, code: string, name?: string): Promise<{ user: User; sessionToken: string }> {
-  const phone = normalizePhone(rawPhone);
-  if (!phone) throw invalid(MESSAGES.invalidPhone, 'phone');
-  const stored = await deps.loginCodes.find(phone);
+/** Same answer for "no such e-mail" and "wrong password", and a cap on failures per e-mail. */
+export async function login(deps: Dependencies, input: { email: string; password: string }) {
+  const email = normalizeEmail(input.email ?? '');
   const now = deps.clock.now();
-  if (!stored || new Date(stored.expiresAt) < now) throw invalid(MESSAGES.codeInvalid, 'code');
-  if (stored.attempts >= CODE_MAX_ATTEMPTS) throw tooMany(MESSAGES.codeTooManyAttempts, 'codeAttempts');
-  if (!(await deps.hasher.safeEqual(stored.codeHash, await codeHash(deps, phone, code.replace(/\D/g, ''))))) {
-    await deps.loginCodes.countAttempt(phone);
-    throw invalid(MESSAGES.codeInvalid, 'code');
-  }
+  const attempts = await deps.loginAttempts.find(email);
+  const windowOpen = attempts && now.getTime() - new Date(attempts.windowStart).getTime() < FAILURE_WINDOW_MS;
+  if (windowOpen && attempts.failures >= MAX_FAILURES) throw tooMany(MESSAGES.loginTooMany, 'loginTooMany');
 
-  let user = await deps.users.findByPhones(phoneVariants(phone));
-  if (!user) {
-    const cleanName = name?.trim().replace(/\s+/g, ' ');
-    if (!cleanName) throw invalid(MESSAGES.nameRequired, 'nameRequired');
-    user = await deps.users.create({ phone, name: cleanName.slice(0, 60), pixKey: null, pixKeyType: null, createdAt: now.toISOString() });
+  const user = await deps.users.findByEmail(email);
+  const ok = !!user?.passwordHash && (await deps.passwords.verify(input.password ?? '', user.passwordHash));
+  if (!user || !ok) {
+    await deps.loginAttempts.save({
+      key: email,
+      failures: windowOpen ? attempts.failures + 1 : 1,
+      windowStart: windowOpen ? attempts.windowStart : now.toISOString(),
+    });
+    throw unauthenticated(MESSAGES.loginFailed, 'loginFailed');
   }
-  await deps.loginCodes.remove(phone);
+  await deps.loginAttempts.remove(email);
   return { user, sessionToken: await createSessionToken(deps, user.id) };
+}
+
+/**
+ * After Google confirms who the person is: the linked account, or the account with the same
+ * verified e-mail (this is also how someone who forgot the password gets back in), or a new one.
+ */
+export async function loginWithGoogle(deps: Dependencies, code: string, redirectUri: string) {
+  if (!deps.google) throw invalid(MESSAGES.googleUnavailable, 'googleUnavailable');
+  const profile = await deps.google.exchangeCode(code, redirectUri).catch((error) => {
+    console.error('Google login failed', error);
+    throw invalid(MESSAGES.googleFailed, 'googleFailed');
+  });
+  let user = await deps.users.findByGoogleSub(profile.sub);
+  if (!user && profile.emailVerified) {
+    const byEmail = await deps.users.findByEmail(profile.email);
+    if (byEmail) user = await deps.users.update(byEmail.id, { googleSub: profile.sub });
+  }
+  if (!user) {
+    if (!profile.emailVerified) throw invalid(MESSAGES.googleFailed, 'googleFailed');
+    user = await deps.users.create({
+      name: cleanName(profile.name) || profile.email.split('@')[0],
+      email: profile.email,
+      passwordHash: null,
+      googleSub: profile.sub,
+      phone: null,
+      pixKey: null,
+      pixKeyType: null,
+      createdAt: deps.clock.now().toISOString(),
+    });
+  }
+  return { user, sessionToken: await createSessionToken(deps, user.id) };
+}
+
+export async function changePassword(deps: Dependencies, user: User, input: { currentPassword?: string; newPassword: string }) {
+  if (user.passwordHash && !(await deps.passwords.verify(input.currentPassword ?? '', user.passwordHash))) {
+    throw invalid(MESSAGES.currentPasswordWrong, 'currentPassword');
+  }
+  checkPassword(input.newPassword ?? '');
+  return deps.users.update(user.id, { passwordHash: await deps.passwords.hash(input.newPassword) });
 }
 
 export async function createSessionToken(deps: Dependencies, userId: number): Promise<string> {
@@ -84,12 +141,24 @@ export async function requireUser(deps: Dependencies, token: string | undefined)
   return user;
 }
 
-export async function updateProfile(deps: Dependencies, user: User, changes: { name?: string; pixKey?: string | null; pixKeyType?: PixKeyType | null }) {
-  const name = changes.name?.trim().replace(/\s+/g, ' ');
-  if (changes.name !== undefined && !name) throw invalid(MESSAGES.nameRequired, 'nameRequired');
+export async function updateProfile(
+  deps: Dependencies,
+  user: User,
+  changes: { name?: string; pixKey?: string | null; pixKeyType?: PixKeyType | null; phone?: string | null },
+) {
+  const name = changes.name === undefined ? undefined : cleanName(changes.name);
+  if (name === '') throw invalid(MESSAGES.nameRequired, 'nameRequired');
   const pixKey = changes.pixKey === undefined ? undefined : changes.pixKey?.trim() || null;
+  let phone: string | null | undefined;
+  if (changes.phone !== undefined) {
+    phone = changes.phone ? normalizePhone(changes.phone) : null;
+    if (changes.phone && !phone) throw invalid(MESSAGES.invalidPhone, 'phone');
+    const other = phone ? await deps.users.findByPhones([phone]) : null;
+    if (other && other.id !== user.id) throw conflict(MESSAGES.phoneTaken, 'phoneTaken');
+  }
   return deps.users.update(user.id, {
-    ...(name ? { name: name.slice(0, 60) } : {}),
+    ...(name ? { name } : {}),
     ...(pixKey !== undefined ? { pixKey, pixKeyType: pixKey ? (changes.pixKeyType ?? null) : null } : {}),
+    ...(phone !== undefined ? { phone } : {}),
   });
 }

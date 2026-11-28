@@ -2,8 +2,8 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
 /**
- * Single-page app (React Router). In production, Cloudflare Pages serves index.html for every
- * path (public/_redirects) and Pages Functions answer /api/*. In dev, /api goes to the local API.
+ * Single-page app (React Router). In production, Cloudflare Pages serves index.html for any path
+ * without a file (no 404.html = SPA mode) and Pages Functions answer /api/*. In dev, /api goes to the local API.
  */
 export default defineConfig({
   plugins: [react()],

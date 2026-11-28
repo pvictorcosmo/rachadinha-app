@@ -9,9 +9,11 @@ const id = z.number().int().positive();
 const cents = z.number().int().positive().max(100_000_000);
 
 export const schemas = {
-  requestCode: z.object({ phone: z.string().min(8).max(30) }),
-  verifyCode: z.object({ phone: z.string().min(8).max(30), code: z.string().min(4).max(10), name: z.string().max(60).optional() }),
+  signup: z.object({ name: z.string().max(60), email: z.string().max(120), password: z.string().max(200) }),
+  login: z.object({ email: z.string().max(120), password: z.string().max(200) }),
+  changePassword: z.object({ currentPassword: z.string().max(200).optional(), newPassword: z.string().max(200) }),
   updateMe: z.object({
+    phone: z.string().max(30).nullable().optional(),
     name: z.string().max(60).optional(),
     pixKey: z.string().max(100).nullable().optional(),
     pixKeyType: z.enum(PIX_KEY_TYPES as [string, ...string[]]).nullable().optional(),

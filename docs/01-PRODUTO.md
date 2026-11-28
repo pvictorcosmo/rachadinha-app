@@ -7,20 +7,20 @@ Parecido com o Splitwise, pensado para o Brasil e para o celular.
 
 - **Simples de usar.** Uma ação principal por tela. Nova despesa numa frase: "Pago por *você* e dividido *igualmente*".
 - **Celular primeiro.** 360–430 px, toques de no mínimo 44 px, barra de ação fixa embaixo.
-- **Sem senha.** Entra com o celular e um código no WhatsApp.
+- **Custo zero.** Entra com e-mail e senha (ou Google). Nada de SMS ou WhatsApp pago nesta versão.
 - **Sem dinheiro passando pelo app.** O Pix vai direto de um banco para o outro; o Rachadinha só registra.
 
 ## Funcionalidades (MVP)
 
 | Área | O que tem |
 |---|---|
-| Conta | Entrar com código no WhatsApp; nome; chave Pix (celular, CPF, CNPJ, e-mail ou aleatória) |
+| Conta | Criar conta e entrar com e-mail e senha; "Entrar com Google" (opcional); trocar senha; nome; chave Pix (celular, CPF, CNPJ, e-mail ou aleatória) |
 | Grupos | Criar com nomes de quem ainda não tem conta; link de convite; "Quem é você?" para assumir o nome; entrar como pessoa nova |
 | Despesas | Valor, descrição, data, categoria; **todo o grupo**; dividir igual, por valores, por % ou por cotas; um ou vários pagadores; comentários; apagar |
 | Saldos | Por grupo e por pessoa (aba Amigos); simplificar dívidas (liga/desliga por grupo) |
 | Acertos | Pagar com Pix copia e cola com o valor preenchido; "Já paguei", "Paguei em dinheiro", "Já recebi"; lembrar pelo WhatsApp |
 | Atividade | Tudo que mudou nos grupos, com quem fez e o efeito no seu saldo |
-| Bot do WhatsApp | `leite 100 todos` no privado vira despesa; escolhe o grupo por botões; desfazer; saldo; avisa o grupo (ver `04-WHATSAPP.md`) |
+| Bot do WhatsApp | **Desligado nesta versão.** Pronto no código: `leite 100 todos` no privado vira despesa (ver `04-WHATSAPP.md`) |
 
 ## Regras de negócio
 
@@ -32,7 +32,9 @@ Parecido com o Splitwise, pensado para o Brasil e para o celular.
 - Saldo: positivo = recebe; negativo = paga. A soma dos saldos de um grupo é sempre zero.
 - Simplificar dívidas: menor número de transferências; ninguém paga nem recebe mais do que o próprio saldo.
 - Qualquer pessoa do grupo pode lançar, comentar, apagar despesas e registrar pagamentos. Tudo fica na Atividade.
-- Pelo WhatsApp, quem manda a mensagem é quem pagou; só quem lançou pode desfazer pelo bot.
+- Senha: mínimo 8 caracteres, guardada só como hash (PBKDF2). 10 erros seguidos no mesmo e-mail bloqueiam por 15 min.
+- Esqueceu a senha: entra com o Google usando o mesmo e-mail (quando ligado). Recuperação por e-mail fica para quando houver domínio próprio.
+- Pelo WhatsApp (quando ligado), quem manda a mensagem é quem pagou; só quem lançou pode desfazer pelo bot.
 
 ## Fora do MVP (próximos)
 

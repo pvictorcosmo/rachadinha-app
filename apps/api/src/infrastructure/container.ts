@@ -4,18 +4,23 @@ import { WebCryptoHasher } from './crypto/web-crypto-hasher';
 import { SqlActivityRepository, SqlBotStateRepository } from './database/sql-activity.repository';
 import { SqlExpenseRepository, SqlSettlementRepository } from './database/sql-expenses.repository';
 import { SqlGroupRepository } from './database/sql-groups.repository';
-import { SqlLoginCodeRepository, SqlUserRepository } from './database/sql-users.repository';
+import { SqlLoginAttemptRepository, SqlUserRepository } from './database/sql-users.repository';
+import { Pbkdf2PasswordHasher } from './crypto/pbkdf2-password-hasher';
+import { GoogleOAuthClient } from './oauth/google-oauth';
 import { CloudWhatsAppGateway } from './whatsapp/cloud-whatsapp.gateway';
 import { RecordingWhatsAppGateway } from './whatsapp/recording-whatsapp.gateway';
 
 /**
- * Cloudflare bindings and secrets (see wrangler.toml and docs/04-WHATSAPP.md).
- * Without WHATSAPP_ACCESS_TOKEN the app runs with a gateway that only prints messages (local dev).
+ * Cloudflare bindings and secrets (see wrangler.toml).
+ * Only DATABASE is required: without SESSION_SECRET the app creates its own key (session-secret.ts). Google login turns on with GOOGLE_CLIENT_ID and
+ * GOOGLE_CLIENT_SECRET; the WhatsApp bot with the WHATSAPP_* values (docs/04-WHATSAPP.md).
  */
 export interface CloudflareEnv {
   DATABASE: D1Database;
-  SESSION_SECRET: string;
+  SESSION_SECRET?: string;
   SITE_URL?: string;
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
   WHATSAPP_PHONE_NUMBER_ID?: string;
   WHATSAPP_ACCESS_TOKEN?: string;
   /** Any string you choose; Meta sends it back when you register the webhook. */
@@ -23,7 +28,6 @@ export interface CloudflareEnv {
   /** "App secret" of the Meta app; signs every webhook call (X-Hub-Signature-256). */
   WHATSAPP_APP_SECRET?: string;
   WHATSAPP_API_VERSION?: string;
-  WHATSAPP_TEMPLATE_LOGIN?: string;
   WHATSAPP_TEMPLATE_EXPENSE?: string;
   /** Test-only: fixed ISO "now". */
   FIXED_NOW?: string;
@@ -62,7 +66,7 @@ export function createDependencies(env: CloudflareEnv): Dependencies {
   const db = env.DATABASE;
   return {
     users: new SqlUserRepository(db),
-    loginCodes: new SqlLoginCodeRepository(db),
+    loginAttempts: new SqlLoginAttemptRepository(db),
     groups: new SqlGroupRepository(db),
     expenses: new SqlExpenseRepository(db),
     settlements: new SqlSettlementRepository(db),
@@ -70,6 +74,9 @@ export function createDependencies(env: CloudflareEnv): Dependencies {
     botState: new SqlBotStateRepository(db),
     whatsapp: whatsappGateway(env),
     hasher: new WebCryptoHasher(),
+    passwords: new Pbkdf2PasswordHasher(),
+    google: env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET ? new GoogleOAuthClient(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET) : null,
+    whatsappEnabled: !!(env.WHATSAPP_ACCESS_TOKEN && env.WHATSAPP_PHONE_NUMBER_ID),
     clock: { now: () => (env.FIXED_NOW ? new Date(env.FIXED_NOW) : new Date()) },
     random: cryptoRandom,
     secrets: {
@@ -77,10 +84,7 @@ export function createDependencies(env: CloudflareEnv): Dependencies {
       siteUrl: (env.SITE_URL || 'https://rachadinha.pages.dev').replace(/\/$/, ''),
       whatsappVerifyToken: env.WHATSAPP_VERIFY_TOKEN ?? '',
       whatsappAppSecret: env.WHATSAPP_APP_SECRET ?? '',
-      templates: {
-        loginCode: env.WHATSAPP_TEMPLATE_LOGIN || 'codigo_de_acesso',
-        expenseNotice: env.WHATSAPP_TEMPLATE_EXPENSE || 'despesa_lancada',
-      },
+      templates: { expenseNotice: env.WHATSAPP_TEMPLATE_EXPENSE || 'despesa_lancada' },
     },
   };
 }

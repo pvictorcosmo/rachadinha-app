@@ -1,6 +1,10 @@
 # Copy to .dev.vars (ignored by git). Used by `npm run dev` and `wrangler pages dev`.
-# Without the WHATSAPP_* values, login codes and bot replies are printed in the terminal.
-SESSION_SECRET=troque-por-um-texto-longo-e-aleatorio
+# Optional: without it the app creates its own session key and keeps it in the database.
+# SESSION_SECRET=troque-por-um-texto-longo-e-aleatorio
+# "Entrar com Google" (optional, free): OAuth client with redirect http://localhost:5173/api/auth/google/callback
+# GOOGLE_CLIENT_ID=
+# GOOGLE_CLIENT_SECRET=
+# WhatsApp bot (optional, off in the first version): see docs/04-WHATSAPP.md
 # WHATSAPP_PHONE_NUMBER_ID=
 # WHATSAPP_ACCESS_TOKEN=
 # WHATSAPP_APP_SECRET=

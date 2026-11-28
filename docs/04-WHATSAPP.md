@@ -1,5 +1,9 @@
 # Bot do WhatsApp
 
+> **Desligado na primeira versão** (custo zero). O código está pronto e testado; liga sozinho quando os
+> segredos `WHATSAPP_*` forem cadastrados. Cada pessoa precisa cadastrar o celular na tela Conta.
+> O login do app é por e-mail e senha, então só o modelo `despesa_lancada` é necessário.
+
 A pessoa conversa com o número do Rachadinha **no privado** e lança despesas do jeito que fala.
 Usa a API oficial do WhatsApp (Cloud API da Meta): não precisa de selo verificado nem tem limite de pessoas.
 
@@ -41,9 +45,6 @@ Código: `apps/api/src/application/use-cases/bot.use-cases.ts`, rota em `apps/ap
 O WhatsApp só deixa mandar mensagem livre (texto, botões, lista) para quem escreveu ao bot nas últimas 24 h.
 Respostas do bot sempre caem nessa janela. Mensagens que o bot começa precisam de **modelo aprovado pela Meta**:
 
-**`codigo_de_acesso`** — categoria *Autenticação*, idioma *Português (BR)*, botão *Copiar código*.
-O texto é o padrão da Meta para autenticação ("*{{1}}* é seu código de verificação.").
-
 **`despesa_lancada`** — categoria *Utilidade*, idioma *Português (BR)*:
 
 ```
@@ -57,8 +58,8 @@ Responda *saldo* para ver tudo o que você deve.
 
 Exemplo para aprovação: `Victor`, `Leite`, `R$ 100,00`, `República Casa Amarela`, `R$ 25,00`, `https://rachadinha.pages.dev/grupos/1/despesas/1`.
 
-Os nomes dos modelos podem ser trocados em `wrangler.toml` (`WHATSAPP_TEMPLATE_LOGIN`, `WHATSAPP_TEMPLATE_EXPENSE`).
-A Meta cobra por mensagem de modelo enviada (os avisos de despesa são de Utilidade, e os códigos, de Autenticação). As respostas dentro da janela de 24 h não são cobradas.
+O nome do modelo pode ser trocado em `wrangler.toml` (`WHATSAPP_TEMPLATE_EXPENSE`).
+A Meta cobra por mensagem de modelo enviada. As respostas dentro da janela de 24 h não são cobradas.
 
 ## Configurar (uma vez)
 
@@ -71,7 +72,7 @@ A Meta cobra por mensagem de modelo enviada (os avisos de despesa são de Utilid
    - URL: `https://rachadinha.pages.dev/api/whatsapp/webhook`
    - Token de verificação: o mesmo valor de `WHATSAPP_VERIFY_TOKEN` (qualquer texto que você escolher)
    - Assine o campo **messages**.
-5. Crie os dois modelos acima e espere a aprovação.
+5. Crie o modelo acima e espere a aprovação.
 6. Cadastre os segredos no Cloudflare (produção e, se quiser, preview):
 
    ```bash

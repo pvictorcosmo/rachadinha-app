@@ -1,20 +1,21 @@
-import type { ActivityEntry, Comment, Expense, Group, LoginCode, Member, NewExpense, Settlement, User } from '../../domain/entities';
+import type { ActivityEntry, Comment, Expense, Group, LoginAttempts, Member, NewExpense, Settlement, User } from '../../domain/entities';
 
 /** Driven ports: what the use cases need from storage. Implemented with D1 in infrastructure/database. */
 
 export interface UserRepository {
   findById(id: number): Promise<User | null>;
-  /** Matches any of the given phone forms (with or without the extra 9). */
+  findByEmail(email: string): Promise<User | null>;
+  findByGoogleSub(sub: string): Promise<User | null>;
+  /** Matches any of the given phone forms (with or without the extra 9). Used by the WhatsApp bot. */
   findByPhones(phones: string[]): Promise<User | null>;
   create(user: Omit<User, 'id'>): Promise<User>;
-  update(id: number, changes: Partial<Pick<User, 'name' | 'pixKey' | 'pixKeyType'>>): Promise<User>;
+  update(id: number, changes: Partial<Pick<User, 'name' | 'pixKey' | 'pixKeyType' | 'phone' | 'passwordHash' | 'googleSub'>>): Promise<User>;
 }
 
-export interface LoginCodeRepository {
-  find(phone: string): Promise<LoginCode | null>;
-  save(code: LoginCode): Promise<void>;
-  countAttempt(phone: string): Promise<void>;
-  remove(phone: string): Promise<void>;
+export interface LoginAttemptRepository {
+  find(key: string): Promise<LoginAttempts | null>;
+  save(attempts: LoginAttempts): Promise<void>;
+  remove(key: string): Promise<void>;
 }
 
 export interface GroupRepository {
