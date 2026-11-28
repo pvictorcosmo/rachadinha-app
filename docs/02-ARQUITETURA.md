@@ -51,7 +51,7 @@ com `packages/shared`. É isso que faz "todo o grupo" acompanhar quem entra depo
 
 - Senha: PBKDF2-SHA256, 100 000 iterações, sal de 16 bytes; mesma resposta para e-mail inexistente e senha errada; 10 erros por e-mail em 15 min bloqueiam.
 - Google: `state` aleatório em cookie de 10 min; só volta para caminhos do próprio site; liga a conta pelo e-mail verificado.
-- Sessão: cookie `rch_session` HttpOnly, Secure, SameSite=Lax, assinado com `SESSION_SECRET`, 60 dias.
+- Sessão: cookie `rch_session` HttpOnly, Secure, SameSite=Lax, 60 dias, assinado com `SESSION_SECRET` ou, sem ele, com uma chave aleatória que o app cria uma vez e guarda em `app_settings`.
 - Grupos só aparecem para quem faz parte (fora do grupo responde 404, como se não existisse).
 - Webhook: assinatura `X-Hub-Signature-256` conferida com `WHATSAPP_APP_SECRET` em tempo constante; mensagens repetidas ignoradas.
 - Chave Pix de uma pessoa só aparece para quem está no mesmo grupo e precisa pagar a ela.

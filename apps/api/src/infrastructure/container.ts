@@ -12,12 +12,12 @@ import { RecordingWhatsAppGateway } from './whatsapp/recording-whatsapp.gateway'
 
 /**
  * Cloudflare bindings and secrets (see wrangler.toml).
- * Only DATABASE and SESSION_SECRET are required. Google login turns on with GOOGLE_CLIENT_ID and
+ * Only DATABASE is required: without SESSION_SECRET the app creates its own key (session-secret.ts). Google login turns on with GOOGLE_CLIENT_ID and
  * GOOGLE_CLIENT_SECRET; the WhatsApp bot with the WHATSAPP_* values (docs/04-WHATSAPP.md).
  */
 export interface CloudflareEnv {
   DATABASE: D1Database;
-  SESSION_SECRET: string;
+  SESSION_SECRET?: string;
   SITE_URL?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;

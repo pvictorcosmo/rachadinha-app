@@ -219,3 +219,17 @@ describe('expenses, payments and Pix', () => {
     expect((await h.call(`/groups/${group.id}`, { cookie: stranger })).status).toBe(404);
   });
 });
+
+describe('session key', () => {
+  it('is created once and kept in the database when SESSION_SECRET is not set', async () => {
+    const { resolveSessionSecret } = await import('../src/infrastructure/session-secret');
+    const { createLocalEnv } = await import('../../../tools/local-runtime/local-env');
+    const { env } = createLocalEnv({ vars: { SESSION_SECRET: undefined } });
+    const first = await resolveSessionSecret(env);
+    expect(first).toMatch(/^[0-9a-f]{96}$/);
+    expect(await resolveSessionSecret(env)).toBe(first);
+    const row = await env.DATABASE.prepare("SELECT value FROM app_settings WHERE key = 'session_secret'").first<{ value: string }>();
+    expect(row?.value).toBe(first);
+    expect(await resolveSessionSecret({ ...env, SESSION_SECRET: 'definido' })).toBe('definido');
+  });
+});

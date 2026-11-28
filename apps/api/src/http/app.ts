@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import type { Dependencies } from '../application/ports/dependencies';
 import { createDependencies } from '../infrastructure/container';
+import { resolveSessionSecret } from '../infrastructure/session-secret';
 import type { ApiEnv } from './http-context';
 import { handleError } from './middleware/error-handler';
 import { authRoutes } from './routes/auth.routes';
@@ -18,7 +19,8 @@ export function createApi(overrideDependencies?: (env: ApiEnv['Bindings']) => De
   const api = new Hono<ApiEnv>().basePath('/api');
 
   api.use('*', async (c, next) => {
-    c.set('deps', overrideDependencies ? overrideDependencies(c.env) : createDependencies(c.env));
+    const env = { ...c.env, SESSION_SECRET: await resolveSessionSecret(c.env) };
+    c.set('deps', overrideDependencies ? overrideDependencies(env) : createDependencies(env));
     await next();
     c.header('Cache-Control', 'no-store');
     c.header('X-Content-Type-Options', 'nosniff');

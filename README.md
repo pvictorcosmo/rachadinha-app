@@ -34,7 +34,7 @@ Os bancos `rachadinha-db` e `rachadinha-db-preview` já existem (ids no `wrangle
 
 1. Painel da Cloudflare → Workers e Pages → Criar → Pages → **Conectar ao Git** → este repositório.
    Build: `npm run build` · saída: `apps/web/dist` · variável `NODE_VERSION=22`. O `wrangler.toml` liga o banco sozinho.
-2. Em Configurações → Variáveis e segredos, crie o segredo `SESSION_SECRET` (texto longo e aleatório), em produção e preview.
+2. Não precisa de segredo: sem `SESSION_SECRET`, o app cria a própria chave de sessão e guarda no banco.
 3. Cada push na `main` publica em produção; outras branches viram preview.
 4. Migrations novas: `npm run db:migrate:remote` (e `db:migrate:preview`).
 5. Opcional: "Entrar com Google" (`GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`, URI de retorno `https://rachadinha.pages.dev/api/auth/google/callback`).

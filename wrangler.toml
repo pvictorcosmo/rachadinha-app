@@ -34,6 +34,6 @@ migrations_dir = "migrations"
 
 # Secrets (never in this file), per environment, in the Cloudflare dashboard or with:
 #   npx wrangler pages secret put SESSION_SECRET --project-name rachadinha
-# Required: SESSION_SECRET
+# Optional: SESSION_SECRET (without it the app creates its own key and stores it in D1)
 # Optional, free: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET ("Entrar com Google")
 # Optional, paid by Meta: WHATSAPP_ACCESS_TOKEN, WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_APP_SECRET, WHATSAPP_VERIFY_TOKEN (bot)
