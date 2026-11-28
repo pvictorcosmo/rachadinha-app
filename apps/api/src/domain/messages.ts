@@ -1,9 +1,15 @@
 /** User-facing copy (pt-BR). Short, plain, says what happened and what to do. */
 export const MESSAGES = {
   invalidPhone: 'Esse número não parece um celular do Brasil. Confira o DDD e tente de novo.',
-  codeTooSoon: 'Acabamos de mandar um código. Espere alguns segundos para pedir outro.',
-  codeInvalid: 'Código errado ou vencido. Confira no WhatsApp ou peça um novo.',
-  codeTooManyAttempts: 'Muitas tentativas. Peça um código novo.',
+  invalidEmail: 'Esse e-mail não parece certo. Confira e tente de novo.',
+  passwordTooShort: 'A senha precisa ter pelo menos 8 caracteres.',
+  emailTaken: 'Já existe uma conta com esse e-mail. Entre com ele ou use outro.',
+  loginFailed: 'E-mail ou senha errados. Confira e tente de novo.',
+  loginTooMany: 'Muitas tentativas erradas. Espere 15 minutos e tente de novo.',
+  currentPasswordWrong: 'A senha atual está errada.',
+  googleUnavailable: 'Entrar com Google ainda não está ligado neste app. Use e-mail e senha.',
+  googleFailed: 'Não deu para entrar com o Google. Tente de novo.',
+  phoneTaken: 'Esse celular já está em outra conta.',
   nameRequired: 'Diga seu nome para criar sua conta.',
   sessionExpired: 'Sua sessão terminou. Entre de novo com o seu celular.',
   groupNotFound: 'Grupo não encontrado. Ele pode ter sido apagado ou você não faz parte dele.',

@@ -101,7 +101,7 @@ export function Settle() {
                 ) : (
                   <>
                     <button type="button" className="btn small" style={{ flex: 1.3 }} onClick={() => void remind(item)}>
-                      Lembrar no WhatsApp
+                      Mandar lembrete
                     </button>
                     <button type="button" className="btn outline small" style={{ flex: 1 }} onClick={() => void received(item)}>
                       Já recebi

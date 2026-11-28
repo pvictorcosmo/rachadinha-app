@@ -39,7 +39,7 @@ export function InvitePage() {
     }
   }
 
-  const cta = !user ? 'Entrar com meu celular' : selected ? `Sou ${firstName(selected.name)}, entrar` : 'Entrar no grupo';
+  const cta = !user ? 'Entrar ou criar conta' : selected ? `Sou ${firstName(selected.name)}, entrar` : 'Entrar no grupo';
   return (
     <main className="screen">
       <div className="dark" style={{ background: 'var(--mata)', color: '#fff', padding: '24px 24px 30px', borderRadius: '0 0 28px 28px' }}>
@@ -92,7 +92,7 @@ export function InvitePage() {
           {cta}
         </button>
         <span className="muted" style={{ fontSize: 13, textAlign: 'center' }}>
-          {user ? 'Você entra com sua conta.' : 'Você recebe um código no WhatsApp. Sem senha.'} <Link to="/">Início</Link>
+          {user ? 'Você entra com sua conta.' : 'Leva menos de um minuto, é grátis.'} <Link to="/">Início</Link>
         </span>
       </div>
     </main>

@@ -54,7 +54,7 @@ export async function handleIncomingMessage(deps: Dependencies, message: Incomin
   if (!user) {
     await deps.whatsapp.sendText(
       to,
-      `Oi! Ainda não achei uma conta do Rachadinha com este número.\n\nEntre em ${deps.secrets.siteUrl} com este celular, crie ou entre num grupo e depois é só me mandar as despesas por aqui.`,
+      `Oi! Ainda não achei uma conta do Rachadinha com este número.\n\nEntre em ${deps.secrets.siteUrl}, cadastre este celular na tela Conta e depois é só me mandar as despesas por aqui.`,
     );
     return;
   }
@@ -217,7 +217,7 @@ async function notifyMembers(deps: Dependencies, user: User, me: Member, members
   for (const member of members) {
     if (member.id === me.id || !member.userId) continue;
     const target = await deps.users.findById(member.userId);
-    if (!target) continue;
+    if (!target?.phone) continue;
     const share = shares.find((s) => s.memberId === member.id)?.cents ?? 0;
     try {
       await deps.whatsapp.sendTemplate(target.phone, deps.secrets.templates.expenseNotice, [

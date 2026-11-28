@@ -1,13 +1,14 @@
 # Rachadinha
 
 Dividir a conta sem climão. Lance o gasto, o app calcula quem deve quanto e você acerta no Pix.
-Ou nem abra o app: mande **"leite 100 todos"** no WhatsApp do Rachadinha.
+Grátis para rodar: Cloudflare Pages + D1, login por e-mail e senha.
 
 - Grupos com convite por link e "Quem é você?" para quem ainda não tem conta
 - Dividir igual, por valores, por porcentagem ou por cotas, com um ou vários pagadores
 - **Todo o grupo**: quem entrar depois também divide
 - Simplificar dívidas, Pix copia e cola com o valor certo, atividade com tudo que mudou
-- Bot no privado do WhatsApp: lança, pergunta o grupo com botões, desfaz e avisa todo mundo
+- Entrar com e-mail e senha, ou com Google (opcional, grátis)
+- Bot do WhatsApp pronto no código, desligado nesta versão (ver `docs/04-WHATSAPP.md`)
 
 ## Rodar no computador
 
@@ -19,8 +20,7 @@ cp .dev.vars.example .dev.vars
 npm run dev
 ```
 
-Abra http://localhost:5173 e entre com qualquer celular: o código de 6 números aparece no terminal.
-Para conversar com o bot: `npm run bot -- <seu celular com 55> "leite 100 todos"`.
+Abra http://localhost:5173 e crie uma conta com qualquer e-mail.
 
 ## Testes
 
@@ -30,11 +30,13 @@ npm test && npm run typecheck && npm run build
 
 ## Publicar na Cloudflare
 
-1. `npx wrangler d1 create rachadinha-db` e `npx wrangler d1 create rachadinha-db-preview`; copie os ids para `wrangler.toml`.
-2. `npx wrangler pages project create rachadinha --production-branch main`
-3. `npx wrangler pages secret put SESSION_SECRET --project-name rachadinha` (texto longo e aleatório).
-4. WhatsApp: siga `docs/04-WHATSAPP.md`.
-5. No GitHub: segredos `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID`, variável `DEPLOY_ENABLED=true`.
-   A partir daí, cada push testa e publica (branch `main` em produção, outras em preview).
+Os bancos `rachadinha-db` e `rachadinha-db-preview` já existem (ids no `wrangler.toml`).
+
+1. Painel da Cloudflare → Workers e Pages → Criar → Pages → **Conectar ao Git** → este repositório.
+   Build: `npm run build` · saída: `apps/web/dist` · variável `NODE_VERSION=22`. O `wrangler.toml` liga o banco sozinho.
+2. Em Configurações → Variáveis e segredos, crie o segredo `SESSION_SECRET` (texto longo e aleatório), em produção e preview.
+3. Cada push na `main` publica em produção; outras branches viram preview.
+4. Migrations novas: `npm run db:migrate:remote` (e `db:migrate:preview`).
+5. Opcional: "Entrar com Google" (`GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`, URI de retorno `https://rachadinha.pages.dev/api/auth/google/callback`).
 
 Documentação em `docs/`.

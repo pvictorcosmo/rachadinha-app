@@ -1,5 +1,7 @@
 import type {
   ActivityItem,
+  AuthOptions,
+  AuthResponse,
   CreateExpenseRequest,
   CreateSettlementRequest,
   ExpenseDetail,
@@ -9,7 +11,6 @@ import type {
   MeResponse,
   PixResponse,
   UpdateMeRequest,
-  VerifyCodeResponse,
 } from '@rachadinha/shared';
 
 /** Error with the friendly pt-BR message the API sent. */
@@ -43,8 +44,12 @@ async function request<T>(path: string, options: { method?: string; json?: unkno
 /** Every call the screens make, in one place. */
 export const api = {
   me: () => request<MeResponse>('/me'),
-  requestCode: (phone: string) => request<{ phone: string; isNewUser: boolean }>('/auth/code', { json: { phone } }),
-  verifyCode: (phone: string, code: string, name?: string) => request<VerifyCodeResponse>('/auth/verify', { json: { phone, code, name } }),
+  authOptions: () => request<AuthOptions>('/auth/options'),
+  signup: (name: string, email: string, password: string) => request<AuthResponse>('/auth/signup', { json: { name, email, password } }),
+  login: (email: string, password: string) => request<AuthResponse>('/auth/login', { json: { email, password } }),
+  changePassword: (currentPassword: string | undefined, newPassword: string) => request<MeResponse>('/auth/password', { json: { currentPassword, newPassword } }),
+  /** Full-page redirect to Google; comes back to `next`. */
+  googleUrl: (next: string) => `/api/auth/google?depois=${encodeURIComponent(next)}`,
   logout: () => request('/auth/logout', { json: {} }),
   updateMe: (changes: UpdateMeRequest) => request<MeResponse>('/me', { method: 'PATCH', json: changes }),
 

@@ -18,29 +18,76 @@ async function groupWith(cookie: string, memberNames: string[]) {
   return { id: created.data.id, detail: detail.data, byName };
 }
 
-describe('login with a WhatsApp code', () => {
-  it('sends the code as a template and creates the account on first login', async () => {
-    const asked = await h.call('/auth/code', { json: { phone: '(85) 9 8812-4410' } });
-    expect(asked.data).toEqual({ phone: VICTOR, isNewUser: true });
-    const sent = h.whatsapp.sent.at(-1)!;
-    expect(sent).toMatchObject({ kind: 'template', to: VICTOR, template: 'codigo_de_acesso' });
-    const code = sent.kind === 'template' ? sent.params[0] : '';
-    expect(code).toMatch(/^\d{6}$/);
+describe('login with e-mail and password', () => {
+  it('creates the account, logs in and out, and refuses wrong passwords', async () => {
+    const created = await h.call('/auth/signup', { json: { name: ' Victor  Cosmo ', email: 'Victor@Email.com', password: 'minha-senha' } });
+    expect(created.status).toBe(201);
+    expect(created.data.user).toMatchObject({ name: 'Victor Cosmo', email: 'victor@email.com', hasPassword: true, phone: null });
+    expect(created.cookie).toMatch(/^rch_session=/);
 
-    expect((await h.call('/auth/verify', { json: { phone: VICTOR, code: '000000', name: 'Victor' } })).status).toBe(400);
-    expect((await h.call('/auth/verify', { json: { phone: VICTOR, code } })).data.code).toBe('nameRequired');
+    expect((await h.call('/auth/signup', { json: { name: 'Outro', email: 'victor@email.com', password: 'outra-senha' } })).data.code).toBe('emailTaken');
+    expect((await h.call('/auth/signup', { json: { name: 'Ana', email: 'ana@email.com', password: 'curta' } })).data.code).toBe('password');
+    expect((await h.call('/auth/signup', { json: { name: 'Ana', email: 'nao-e-email', password: 'senha-longa' } })).data.code).toBe('email');
 
-    const ok = await h.call('/auth/verify', { json: { phone: VICTOR, code, name: 'Victor Cosmo' } });
+    const wrong = await h.call('/auth/login', { json: { email: 'victor@email.com', password: 'errada-123' } });
+    expect(wrong.status).toBe(401);
+    expect(wrong.data.message).toBe('E-mail ou senha errados. Confira e tente de novo.');
+    const unknown = await h.call('/auth/login', { json: { email: 'ninguem@email.com', password: 'errada-123' } });
+    expect(unknown.data.message).toBe(wrong.data.message);
+
+    const ok = await h.call('/auth/login', { json: { email: 'VICTOR@email.com', password: 'minha-senha' } });
     expect(ok.status).toBe(200);
-    expect(ok.cookie).toMatch(/^rch_session=/);
-    const me = await h.call('/me', { cookie: ok.cookie });
-    expect(me.data.user).toMatchObject({ name: 'Victor Cosmo', phone: VICTOR });
+    expect((await h.call('/me', { cookie: ok.cookie })).data.user.email).toBe('victor@email.com');
   });
 
-  it('refuses a second code right away and protected routes without session', async () => {
-    await h.call('/auth/code', { json: { phone: VICTOR } });
-    expect((await h.call('/auth/code', { json: { phone: VICTOR } })).status).toBe(429);
+  it('blocks after 10 wrong passwords for 15 minutes', async () => {
+    await h.call('/auth/signup', { json: { name: 'Victor', email: 'v@email.com', password: 'minha-senha' } });
+    for (let i = 0; i < 10; i++) await h.call('/auth/login', { json: { email: 'v@email.com', password: 'errada-123' } });
+    expect((await h.call('/auth/login', { json: { email: 'v@email.com', password: 'minha-senha' } })).status).toBe(429);
+  });
+
+  it('changes the password only with the current one', async () => {
+    const { cookie } = await h.call('/auth/signup', { json: { name: 'Victor', email: 'v@email.com', password: 'minha-senha' } });
+    expect((await h.call('/auth/password', { cookie, json: { currentPassword: 'errada', newPassword: 'nova-senha-1' } })).data.code).toBe('currentPassword');
+    expect((await h.call('/auth/password', { cookie, json: { currentPassword: 'minha-senha', newPassword: 'nova-senha-1' } })).status).toBe(200);
+    expect((await h.call('/auth/login', { json: { email: 'v@email.com', password: 'nova-senha-1' } })).status).toBe(200);
+  });
+
+  it('protects routes without session and tells which login options exist', async () => {
     expect((await h.call('/home')).status).toBe(401);
+    expect((await h.call('/auth/options')).data).toEqual({ google: false, whatsappBot: true });
+  });
+});
+
+describe('Entrar com Google', () => {
+  const google = {
+    authorizationUrl: (state: string, redirectUri: string) => `https://accounts.google.com/auth?state=${state}&redirect_uri=${encodeURIComponent(redirectUri)}`,
+    exchangeCode: async (code: string) => ({ sub: `sub-${code}`, email: 'victor@gmail.com', emailVerified: true, name: 'Victor Cosmo' }),
+  };
+
+  it('creates the account, then links Google to an existing e-mail account', async () => {
+    const hg = createHarness({ google });
+    // An account made with e-mail and password, same address as the Google account.
+    await hg.call('/auth/signup', { json: { name: 'Victor', email: 'victor@gmail.com', password: 'minha-senha' } });
+
+    const start = await hg.call('/auth/google?depois=%2Fconvite%2Fabc');
+    expect(start.status).toBe(302);
+    const oauthCookie = start.cookie!;
+    const state = decodeURIComponent(oauthCookie.slice('rch_oauth='.length)).split('|')[0];
+
+    const wrongState = await hg.call(`/auth/google/callback?code=1&state=errado`, { cookie: oauthCookie });
+    expect(wrongState.status).toBe(302);
+
+    const callback = await hg.call(`/auth/google/callback?code=1&state=${state}`, { cookie: oauthCookie });
+    expect(callback.status).toBe(302);
+    const session = callback.cookie!;
+    expect(session).toMatch(/^rch_session=/);
+    const me = (await hg.call('/me', { cookie: session })).data.user;
+    expect(me).toMatchObject({ email: 'victor@gmail.com', name: 'Victor', hasPassword: true });
+  });
+
+  it('is off when not configured', async () => {
+    expect((await h.call('/auth/google')).status).toBe(400);
   });
 });
 
