@@ -151,9 +151,27 @@ export interface PhotoResponse {
   url: string | null;
 }
 
+/** Lista de compras: one thing someone remembered the group needs. */
+export interface ShoppingItemView {
+  id: number;
+  name: string;
+  addedByName: string;
+  addedByMe: boolean;
+  createdAt: string;
+  /** Null while nobody bought it. */
+  bought: { byName: string; byMe: boolean; at: string } | null;
+}
+
+export interface ShoppingListResponse {
+  items: ShoppingItemView[];
+  pendingCount: number;
+}
+
 export interface GroupDetail {
   id: number;
   name: string;
+  /** Items in the lista de compras nobody bought yet. */
+  shoppingPendingCount: number;
   imageUrl: string | null;
   icon: string | null;
   createdByMe: boolean;

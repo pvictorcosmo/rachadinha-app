@@ -102,6 +102,7 @@ export async function groupDetail(deps: Dependencies, user: User, groupId: numbe
     name: group.name,
     imageUrl: photoUrl(group.photo),
     icon: group.icon,
+    shoppingPendingCount: await deps.shopping.countPending(group.id),
     createdByMe: group.createdBy === user.id,
     inviteToken: group.inviteToken,
     simplifyDebts: group.simplifyDebts,

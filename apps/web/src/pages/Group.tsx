@@ -195,6 +195,19 @@ export function GroupPage() {
           )}
         </section>
 
+        <Link to={`/grupos/${groupId}/compras`} className="card row shop-entry">
+          <span className="avatar square with-icon" aria-hidden="true">
+            <Icon name="cart" size={22} />
+          </span>
+          <span className="grow">
+            <span className="title">Lista de compras</span>
+            <span className="sub">
+              {group.shoppingPendingCount === 0 ? 'Nada faltando. Toque para colocar algo.' : group.shoppingPendingCount === 1 ? '1 item para comprar' : `${group.shoppingPendingCount} itens para comprar`}
+            </span>
+          </span>
+          <Icon name="back" size={18} />
+        </Link>
+
         <div className="chips" role="group" aria-label="Filtrar despesas">
           {(
             botOn

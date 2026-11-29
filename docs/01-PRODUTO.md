@@ -19,6 +19,7 @@ Parecido com o Splitwise, pensado para o Brasil e para o celular.
 | Despesas | Valor total, descrição, data, categoria e quantidade/preço por unidade opcionais; **todo o grupo**; dividir igual, por valores, por % ou por cotas; um ou vários pagadores; comentários; editar com registro na Atividade; rascunho por texto natural e foto de recibo com itens sugeridos por IA, sempre revisados antes de lançar; apagar |
 | Saldos | Por grupo e por pessoa (aba Amigos); explicar o saldo com IA usando despesas e acertos calculados pelo app e links para conferir os lançamentos; simplificar dívidas (liga/desliga por grupo) |
 | Acertos | Pagar com Pix copia e cola com o valor preenchido; quem deve confirma "Já paguei" ou "Paguei em dinheiro" para atualizar o saldo; lembrete manual por notificação push/PWA e e-mail |
+| Lista de compras | Por grupo: qualquer pessoa coloca o que lembrar (nome padronizado, como nas despesas); quem comprar marca e todos veem quem foi; desmarcar, apagar e limpar comprados; "Lançar o que você comprou" abre a despesa já com nome e categoria mercado |
 | Atividade | Tudo que mudou nos grupos, com quem fez e o efeito no seu saldo |
 | Bot do WhatsApp | **Desligado nesta versão.** Pronto no código: `leite 100 todos` no privado vira despesa (ver `04-WHATSAPP.md`) |
 

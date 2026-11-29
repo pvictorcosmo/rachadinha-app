@@ -57,6 +57,8 @@ export const schemas = {
   }),
   removePushSubscription: z.object({ endpoint: z.string().url().max(2048) }),
   reminder: z.object({ targetMemberId: id }),
+  addShoppingItem: z.object({ name: z.string().max(120) }),
+  markShoppingItem: z.object({ bought: z.boolean() }),
   comment: z.object({ body: z.string().max(500) }),
   settlement: z.object({ fromMemberId: id, toMemberId: id, amountCents: cents, method: z.enum(['pix', 'cash']) }),
   expenseAssistant: z.object({ text: z.string().trim().min(1).max(500) }),

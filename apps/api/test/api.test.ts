@@ -895,3 +895,48 @@ describe('fotos e ícones', () => {
     expect((await h.call(photo.data.url.replace('/api', ''))).status).toBe(404);
   });
 });
+
+describe('lista de compras', () => {
+  it('qualquer pessoa do grupo coloca itens, marca quem comprou e limpa os comprados', async () => {
+    const victor = await h.login('5585988124410', 'Victor');
+    const ana = await h.login('5585988887777', 'Ana');
+    const group = (await h.call('/groups', { cookie: victor, json: { name: 'Casa' } })).data;
+    const invite = (await h.call(`/groups/${group.id}`, { cookie: victor })).data.inviteToken;
+    await h.call(`/invites/${invite}/join`, { cookie: ana, json: {} });
+
+    const first = await h.call(`/groups/${group.id}/shopping`, { cookie: victor, json: { name: '  papel   higiênico ' } });
+    expect(first.status).toBe(201);
+    await h.call(`/groups/${group.id}/shopping`, { cookie: ana, json: { name: 'detergente' } });
+    let list = (await h.call(`/groups/${group.id}/shopping`, { cookie: ana })).data;
+    expect(list.items.map((i: any) => [i.name, i.addedByName])).toEqual([['Papel Higiênico', 'Victor'], ['Detergente', 'Você']]);
+    expect((await h.call(`/groups/${group.id}`, { cookie: victor })).data.shoppingPendingCount).toBe(2);
+
+    const paper = list.items[0].id;
+    list = (await h.call(`/groups/${group.id}/shopping/${paper}`, { method: 'PATCH', cookie: ana, json: { bought: true } })).data;
+    expect(list.pendingCount).toBe(1);
+    expect(list.items[0].name).toBe('Detergente');
+    expect(list.items[1].bought).toMatchObject({ byName: 'Você', byMe: true });
+    expect((await h.call(`/groups/${group.id}/shopping`, { cookie: victor })).data.items[1].bought.byName).toBe('Ana');
+
+    // Desmarcar volta para a lista.
+    list = (await h.call(`/groups/${group.id}/shopping/${paper}`, { method: 'PATCH', cookie: victor, json: { bought: false } })).data;
+    expect(list.pendingCount).toBe(2);
+    await h.call(`/groups/${group.id}/shopping/${paper}`, { method: 'PATCH', cookie: victor, json: { bought: true } });
+    list = (await h.call(`/groups/${group.id}/shopping/clear-bought`, { cookie: victor, json: {} })).data;
+    expect(list.items.map((i: any) => i.name)).toEqual(['Detergente']);
+    list = (await h.call(`/groups/${group.id}/shopping/${list.items[0].id}`, { method: 'DELETE', cookie: ana })).data;
+    expect(list.items).toEqual([]);
+  });
+
+  it('não mostra nem mexe na lista de quem é de fora', async () => {
+    const victor = await h.login('5585988124410', 'Victor');
+    const diego = await h.login('5585999990003', 'Diego');
+    const group = (await h.call('/groups', { cookie: victor, json: { name: 'Casa' } })).data;
+    const item = (await h.call(`/groups/${group.id}/shopping`, { cookie: victor, json: { name: 'Café' } })).data.items[0];
+    expect((await h.call(`/groups/${group.id}/shopping`, { cookie: diego })).status).toBe(404);
+    expect((await h.call(`/groups/${group.id}/shopping`, { cookie: diego, json: { name: 'Pão' } })).status).toBe(404);
+    expect((await h.call(`/groups/${group.id}/shopping/${item.id}`, { method: 'PATCH', cookie: diego, json: { bought: true } })).status).toBe(404);
+    expect((await h.call(`/groups/${group.id}/shopping`, { cookie: victor, json: { name: '   ' } })).data.code).toBe('shoppingName');
+    expect((await h.call(`/groups/${group.id}/shopping`)).status).toBe(401);
+  });
+});

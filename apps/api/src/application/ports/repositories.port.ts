@@ -1,4 +1,4 @@
-import type { ActivityEntry, Comment, Expense, Group, LoginAttempts, Member, NewExpense, Settlement, User } from '../../domain/entities';
+import type { ActivityEntry, Comment, Expense, Group, LoginAttempts, Member, NewExpense, Settlement, ShoppingItem, User } from '../../domain/entities';
 
 /** Driven ports: what the use cases need from storage. Implemented with D1 in infrastructure/database. */
 
@@ -59,6 +59,17 @@ export interface ExpenseRepository {
   lastCreatedBy(memberIds: number[], source: Expense['source']): Promise<Expense | null>;
   addComment(comment: Omit<Comment, 'id'>): Promise<Comment>;
   comments(expenseId: number): Promise<Comment[]>;
+}
+
+export interface ShoppingRepository {
+  /** Items still to buy first (oldest first), then bought ones (newest first). */
+  list(groupId: number): Promise<ShoppingItem[]>;
+  find(id: number): Promise<ShoppingItem | null>;
+  add(item: Omit<ShoppingItem, 'id' | 'boughtByMember' | 'boughtAt'>): Promise<ShoppingItem>;
+  setBought(id: number, memberId: number | null, at: string | null): Promise<void>;
+  remove(id: number): Promise<void>;
+  removeBought(groupId: number): Promise<number>;
+  countPending(groupId: number): Promise<number>;
 }
 
 export interface SettlementRepository {

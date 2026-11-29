@@ -8,6 +8,7 @@ import { authRoutes } from './routes/auth.routes';
 import { groupRoutes } from './routes/groups.routes';
 import { notificationRoutes } from './routes/notifications.routes';
 import { photoRoutes } from './routes/photos.routes';
+import { shoppingRoutes } from './routes/shopping.routes';
 import { whatsappRoutes } from './routes/whatsapp.routes';
 
 export type { CloudflareEnv } from '../infrastructure/container';
@@ -32,6 +33,7 @@ export function createApi(overrideDependencies?: (env: ApiEnv['Bindings']) => De
   api.route('/', groupRoutes);
   api.route('/', notificationRoutes);
   api.route('/', photoRoutes);
+  api.route('/', shoppingRoutes);
   api.route('/', whatsappRoutes);
 
   api.notFound((c) => c.json({ message: 'Endereço não encontrado.', code: 'notFound' }, 404));

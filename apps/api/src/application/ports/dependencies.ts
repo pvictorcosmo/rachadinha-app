@@ -8,6 +8,7 @@ import type {
   PushSubscriptionRepository,
   ReceiptRepository,
   SettlementRepository,
+  ShoppingRepository,
   UserRepository,
 } from './repositories.port';
 import type { ExpenseDraftResponse, ReceiptItem } from '@rachadinha/shared';
@@ -96,6 +97,7 @@ export interface Dependencies {
   pushSubscriptions: PushSubscriptionRepository;
   receipts: ReceiptRepository;
   photos: PhotoRepository;
+  shopping: ShoppingRepository;
   notifications: NotificationGateway;
   receiptGateway: ReceiptGateway;
   aiAssistant: AiAssistantGateway;

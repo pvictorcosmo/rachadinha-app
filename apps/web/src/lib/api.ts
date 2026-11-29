@@ -15,6 +15,7 @@ import type {
   PixResponse,
   ReceiptExtractionResponse,
   ReminderResponse,
+  ShoppingListResponse,
   UpdateGroupRequest,
   UpdateMeRequest,
 } from '@rachadinha/shared';
@@ -89,6 +90,11 @@ export const api = {
   removeMyPhoto: () => request<MeResponse>('/me/photo', { method: 'DELETE' }),
   deleteGroup: (id: number) => request(`/groups/${id}`, { method: 'DELETE' }),
   leaveGroup: (id: number) => request(`/groups/${id}/leave`, { json: {} }),
+  shopping: (id: number) => request<ShoppingListResponse>(`/groups/${id}/shopping`),
+  addShoppingItem: (id: number, name: string) => request<ShoppingListResponse>(`/groups/${id}/shopping`, { json: { name } }),
+  markShoppingItem: (id: number, itemId: number, bought: boolean) => request<ShoppingListResponse>(`/groups/${id}/shopping/${itemId}`, { method: 'PATCH', json: { bought } }),
+  removeShoppingItem: (id: number, itemId: number) => request<ShoppingListResponse>(`/groups/${id}/shopping/${itemId}`, { method: 'DELETE' }),
+  clearBoughtItems: (id: number) => request<ShoppingListResponse>(`/groups/${id}/shopping/clear-bought`, { json: {} }),
   addMember: (id: number, name: string) => request<{ id: number }>(`/groups/${id}/members`, { json: { name } }),
 
   createExpense: (groupId: number, body: CreateExpenseRequest) => request<{ id: number }>(`/groups/${groupId}/expenses`, { json: body }),

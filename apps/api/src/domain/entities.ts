@@ -67,6 +67,16 @@ export interface Expense {
 
 export type NewExpense = Omit<Expense, 'id' | 'deletedAt'>;
 
+export interface ShoppingItem {
+  id: number;
+  groupId: number;
+  name: string;
+  addedByMember: number;
+  createdAt: string;
+  boughtByMember: number | null;
+  boughtAt: string | null;
+}
+
 export interface Settlement {
   id: number;
   groupId: number;

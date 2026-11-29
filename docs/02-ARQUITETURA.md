@@ -43,6 +43,7 @@ com `packages/shared`. É isso que faz "todo o grupo" acompanhar quem entra depo
 | `GET /auth/google`, `GET /auth/google/callback` | Entrar com Google (quando configurado) |
 | `GET/PATCH /me` | Perfil, chave Pix e celular do bot |
 | `PUT/DELETE /me/photo`, `PUT/DELETE /groups/:id/photo`, `GET /photos/:token` | Fotos de pessoas e grupos. O ícone vai em `PATCH /me` (`avatarIcon`) e `PATCH /groups/:id` (`icon`), sempre uma chave de `AVATAR_ICONS` |
+| `GET/POST /groups/:id/shopping`, `PATCH/DELETE /groups/:id/shopping/:item`, `POST /groups/:id/shopping/clear-bought` | Lista de compras do grupo (tabela `shopping_items`); toda resposta devolve a lista inteira |
 | `GET /home`, `GET /activity` | Início (saldos por grupo e por pessoa) e atividade |
 | `POST /groups`, `GET/PATCH /groups/:id`, `POST /groups/:id/members` | Grupos |
 | `GET /invites/:token`, `POST /invites/:token/join` | Convite e "Quem é você?" |

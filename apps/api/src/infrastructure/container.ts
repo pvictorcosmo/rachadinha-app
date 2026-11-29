@@ -5,6 +5,7 @@ import { SqlActivityRepository, SqlBotStateRepository } from './database/sql-act
 import { SqlExpenseRepository, SqlSettlementRepository } from './database/sql-expenses.repository';
 import { SqlGroupRepository } from './database/sql-groups.repository';
 import { SqlPhotoRepository } from './database/sql-photos.repository';
+import { SqlShoppingRepository } from './database/sql-shopping.repository';
 import { SqlLoginAttemptRepository, SqlUserRepository } from './database/sql-users.repository';
 import { Pbkdf2PasswordHasher } from './crypto/pbkdf2-password-hasher';
 import { GoogleOAuthClient } from './oauth/google-oauth';
@@ -87,6 +88,7 @@ export function createDependencies(env: CloudflareEnv): Dependencies {
     pushSubscriptions: new SqlNotificationRepository(db),
     receipts: new SqlReceiptRepository(db),
     photos: new SqlPhotoRepository(db),
+    shopping: new SqlShoppingRepository(db),
     notifications: new CloudflareNotificationGateway({
       resendApiKey: env.RESEND_API_KEY ?? '',
       resendFromEmail: env.RESEND_FROM_EMAIL ?? '',

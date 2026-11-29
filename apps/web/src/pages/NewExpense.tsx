@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { CATEGORIES, computeShares, formatBRL, formatItemName, parseAmountToCents, validateSplit, type ExpenseDetail, type GroupDetail, type SplitMode } from '@rachadinha/shared';
 import { api } from '../lib/api';
 import { Avatar, ErrorState, Icon, Loading, TopBar, useData } from '../ui/kit';
@@ -79,11 +79,13 @@ const MAX_QUANTITY = 100_000;
 
 function ExpenseForm({ group, existing }: { group: GroupDetail; existing?: ExpenseDetail }) {
   const navigate = useNavigate();
+  // From the lista de compras: "Lançar o que comprei" opens this form already named.
+  const [params] = useSearchParams();
   const [priceMode, setPriceMode] = useState<'total' | 'unit'>(() => existing?.unitPriceCents ? 'unit' : 'total');
   const [amountText, setAmountText] = useState(() => existing ? amountInput(existing.unitPriceCents ?? existing.amountCents) : '');
   const [quantityText, setQuantityText] = useState(() => String(existing?.quantity ?? 1));
-  const [description, setDescription] = useState(existing?.description ?? '');
-  const [category, setCategory] = useState<string>(existing?.category ?? 'geral');
+  const [description, setDescription] = useState(existing?.description ?? formatItemName(params.get('descricao') ?? '').slice(0, 80));
+  const [category, setCategory] = useState<string>(existing?.category ?? ((CATEGORIES as readonly string[]).includes(params.get('categoria') ?? '') ? params.get('categoria')! : 'geral'));
   const [spentOn, setSpentOn] = useState(existing?.spentOn ?? new Date().toLocaleDateString('sv-SE'));
   const [payerId, setPayerId] = useState<number | 'many'>(() => existing?.payers.length === 1 ? existing.payers[0].memberId : existing ? 'many' : group.meMemberId);
   const [payerAmounts, setPayerAmounts] = useState<Record<number, string>>(() => Object.fromEntries((existing?.payers ?? []).map((p) => [p.memberId, amountInput(p.cents)])));

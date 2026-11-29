@@ -9,6 +9,7 @@ import { Activity } from './pages/Activity';
 import { ExpensePage } from './pages/Expense';
 import { GroupPage } from './pages/Group';
 import { GroupSettle } from './pages/GroupSettle';
+import { ShoppingPage } from './pages/Shopping';
 import { Home } from './pages/Home';
 import { InvitePage } from './pages/Invite';
 import { Login } from './pages/Login';
@@ -43,6 +44,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/grupos/:groupId/despesas/:expenseId" element={guarded(<ExpensePage />)} />
             <Route path="/grupos/:groupId/despesas/:expenseId/editar" element={guarded(<EditExpense />)} />
             <Route path="/grupos/:groupId/acertos" element={guarded(<GroupSettle />)} />
+            <Route path="/grupos/:groupId/compras" element={guarded(<ShoppingPage />)} />
             <Route path="/grupos/:groupId/pagar/:toMemberId" element={guarded(<PixPage />)} />
             <Route path="/acertos" element={guarded(<Settle />)} />
             <Route path="/atividade" element={guarded(<Activity />)} />

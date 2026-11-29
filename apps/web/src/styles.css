@@ -198,3 +198,18 @@ button { cursor: pointer; }
 .empty { text-align: center; color: var(--mudo); padding: 28px 16px; font-size: 15px; line-height: 1.5; }
 .skeleton { background: var(--divisor); animation: pulse 1.2s ease-in-out infinite; border-radius: 20px; }
 @keyframes pulse { 50% { opacity: 0.55; } }
+
+/* Lista de compras */
+.shop-list { list-style: none; margin: 0; }
+.shop-row { padding: 6px 8px 6px 4px; }
+.shop-check { width: 44px; height: 44px; flex: none; border: 0; background: none; display: grid; place-items: center; padding: 0; }
+.shop-check span { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--mudo); display: grid; place-items: center; color: var(--mata); }
+.shop-check[aria-pressed='true'] span { background: var(--limao); border-color: var(--limao); }
+.shop-row.done .title { text-decoration: line-through; color: var(--mudo); font-weight: 500; }
+.shop-remove { background: transparent; color: var(--mudo); }
+.shop-add { flex-direction: row; align-items: center; gap: 10px; }
+.shop-add .input { flex: 1; }
+.shop-add-btn { width: 52px; height: 52px; flex: none; border-radius: 50%; border: 0; background: var(--primaria); color: var(--primaria-icone); display: grid; place-items: center; }
+.shop-add-btn:disabled { background: var(--trilho); color: var(--mudo); }
+.shop-entry { padding: 12px 16px; border-radius: var(--raio-cartao); background: var(--branco); }
+.shop-entry > svg:last-child { transform: rotate(180deg); color: var(--mudo); flex: none; }
